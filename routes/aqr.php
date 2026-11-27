@@ -19,6 +19,8 @@ Route::middleware('auth')->prefix('dashboard/aqr')->name('dashboard.aqr.')->grou
     
     // Tiket Karyawan
     Route::resource('tiket-karyawan', \App\Http\Controllers\AQR\TiketKaryawanController::class);
+    Route::post('tiket-karyawan/{tiketKaryawan}/progres', [\App\Http\Controllers\AQR\TiketKaryawanController::class, 'storeProgres'])->name('tiket-karyawan.progres');
+    Route::post('tiket-karyawan/{tiketKaryawan}/rating', [\App\Http\Controllers\AQR\TiketKaryawanController::class, 'storeRating'])->name('tiket-karyawan.rating');
 
     // Tiket actions
     Route::patch('tiket/{id}/proses', [TiketController::class, 'proses'])->name('tiket.proses');

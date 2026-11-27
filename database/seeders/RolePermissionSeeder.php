@@ -102,5 +102,29 @@ class RolePermissionSeeder extends Seeder
         $humas = Role::firstOrCreate(['name' => 'humas']);
         $humasPermissions = Permission::all(); // All permissions for monitoring
         $humas->givePermissionTo($humasPermissions);
+
+        // Pastikan seluruh role pegawai dapat mengakses & membuat Tiket Karyawan
+        $baseTiketKaryawanPerms = [
+            'view-tiket-karyawan',
+            'create-tiket-karyawan',
+            'edit-tiket-karyawan',
+            'view-progres-tiket-karyawan',
+            'create-progres-tiket-karyawan',
+        ];
+        $allRoles = [
+            'direktur', 'koordinator', 'kadept', 'bps', 'super-admin', 'staff',
+            'guru', 'kepala-tata-usaha', 'tata-usaha', 'kepala-sekolah', 'admin-unit',
+            'humas', 'wali-kelas', 'wakakur', 'wakasis', 'psikolog', 'kepala-psikolog', 'satpam',
+        ];
+        $monitorRoles = ['super-admin', 'humas', 'kepala-sekolah', 'kepala-tata-usaha', 'direktur', 'koordinator', 'kadept'];
+
+        foreach ($allRoles as $roleName) {
+            $role = Role::firstOrCreate(['name' => $roleName, 'guard_name' => 'web']);
+            $role->givePermissionTo($baseTiketKaryawanPerms);
+
+            if (in_array($roleName, $monitorRoles, true)) {
+                $role->givePermissionTo(['monitor-all-tiket-karyawan', 'tiket-karyawan-finish']);
+            }
+        }
     }
 }

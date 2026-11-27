@@ -126,8 +126,15 @@ export default function Index({ auth, tikets, filters, can }) {
                                     {tikets.data.map((tiket) => (
                                         <tr key={tiket.id} className="hover:bg-surface-50 dark:hover:bg-surface-800/50 transition-colors">
                                             <td className="px-6 py-4 whitespace-nowrap">
-                                                <div className="text-sm font-mono font-medium text-brand-600 dark:text-brand-400">
-                                                    {tiket.no_tiket}
+                                                <div className="flex items-center gap-2">
+                                                    <span className="text-sm font-mono font-medium text-brand-600 dark:text-brand-400">
+                                                        {tiket.no_tiket}
+                                                    </span>
+                                                    {tiket.source === 'helpdesk' && (
+                                                        <span className="px-1.5 py-0.5 text-[10px] font-semibold rounded-md bg-cyan-50 text-cyan-700 dark:bg-cyan-500/10 dark:text-cyan-400 border border-cyan-200 dark:border-cyan-500/20">
+                                                            Portal
+                                                        </span>
+                                                    )}
                                                 </div>
                                                 <div className="text-xs text-slate-500 mt-1">
                                                     {new Date(tiket.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
@@ -136,11 +143,11 @@ export default function Index({ auth, tikets, filters, can }) {
                                             <td className="px-6 py-4">
                                                 <div className="flex items-center gap-2">
                                                     <div className="w-8 h-8 rounded-full bg-brand-100 dark:bg-brand-500/20 flex items-center justify-center text-brand-600 dark:text-brand-400 font-bold text-sm">
-                                                        {tiket.user?.name.charAt(0)}
+                                                        {tiket.user?.name?.charAt(0) || '?'}
                                                     </div>
                                                     <div>
                                                         <div className="text-sm font-medium text-slate-900 dark:text-white">
-                                                            {tiket.user?.name}
+                                                            {tiket.user?.name || 'Karyawan'}
                                                         </div>
                                                         <div className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
                                                             <BuildingOfficeIcon className="w-3 h-3" />
