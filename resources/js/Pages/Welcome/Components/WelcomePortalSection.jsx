@@ -39,11 +39,11 @@ const PORTAL_CARDS = [
         description: 'Portal penerimaan peserta didik baru Sekolah Avicenna untuk semua jenjang pendidikan.',
     },
     {
-        href: '/dashboard',
+        href: '/helpdesk',
         image: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
         label: 'Internal Sistem',
         labelColorClass: 'text-cyan-400',
-        title: 'Sistem AQR',
+        title: 'Helpdesk Avicenna',
         titleHoverClass: 'group-hover:text-cyan-300',
         description: 'Dasbor operasional, manajemen laporan, dan pencapaian target Akademik Avicenna.',
     },

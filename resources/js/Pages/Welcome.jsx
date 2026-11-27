@@ -1,74 +1,19 @@
-import React, { useState, useEffect } from 'react';
-import { Head, Link } from '@inertiajs/react';
-import { useTheme } from '../Contexts/ThemeContext';
-import SubNavLink from '../Components/SubNavLink';
+import React from 'react';
+import { Head } from '@inertiajs/react';
+import WelcomeNavbar from './Welcome/Components/WelcomeNavbar';
 import WelcomePortalSection from './Welcome/Components/WelcomePortalSection';
 import WelcomeBranchSection from './Welcome/Components/WelcomeBranchSection';
 import WelcomeFeatureSection from './Welcome/Components/WelcomeFeatureSection';
 
 export default function Welcome() {
-    const { isDarkMode, setIsDarkMode } = useTheme();
-    const [scrolled, setScrolled] = useState(false);
-
-    useEffect(() => {
-        const handleScroll = () => {
-            setScrolled(window.scrollY > 20);
-        };
-        window.addEventListener('scroll', handleScroll);
-        return () => window.removeEventListener('scroll', handleScroll);
-    }, []);
-
     return (
         <div className="min-h-screen bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200 font-sans antialiased transition-colors duration-300">
             <Head title="Avicenna Leadership School" />
 
-            {/* Header with Main Nav */}
-            <header className="absolute top-0 left-0 right-0 z-50">
-                <div className="container mx-auto max-w-10xl px-6 py-4 flex items-center justify-between border-b border-white/10">
-                    <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center shadow-lg">
-                            <span className="text-xl font-black text-white">A</span>
-                        </div>
-                        <span className="font-bold text-xl tracking-tight text-slate-900 dark:text-white">
-                            Avicenna
-                        </span>
-                    </div>
-
-                    <div className="flex items-center gap-4">
-                        <button
-                            onClick={() => setIsDarkMode(!isDarkMode)}
-                            className="p-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700 transition-colors"
-                            title="Toggle Dark Mode"
-                        >
-                            <i className={`ph ${isDarkMode ? 'ph-sun' : 'ph-moon'} text-xl`}></i>
-                        </button>
-                        <Link
-                            href="/dashboard"
-                            className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold shadow-lg shadow-blue-500/30 transition-all transform hover:-translate-y-0.5"
-                        >
-                            Login LMS
-                        </Link>
-                    </div>
-                </div>
-            </header>
-
-            {/* Secondary Nav - Sticky & Dark */}
-            <div className="hidden md:block h-24 mt-20 mb-2 z-[60] relative">
-                <div className={`w-full flex items-center justify-center pointer-events-none transition-all duration-300 z-[60] ${scrolled ? 'fixed top-6 left-0 right-0' : 'absolute top-0 left-0 right-0'}`}>
-                    <div className="pointer-events-auto bg-slate-900 dark:bg-black rounded-full px-12 py-5 shadow-2xl shadow-slate-900/40 dark:shadow-black/60 border border-slate-700/80 flex items-center gap-12 text-base font-bold tracking-wide transition-all">
-                        <SubNavLink>Beranda</SubNavLink>
-                        <SubNavLink>Profil Kami</SubNavLink>
-                        <SubNavLink>Akademik</SubNavLink>
-                        <SubNavLink>Fasilitas</SubNavLink>
-                        <SubNavLink>Prestasi</SubNavLink>
-                        <SubNavLink>Informasi PPDB</SubNavLink>
-                        <SubNavLink>Hubungi Kami</SubNavLink>
-                    </div>
-                </div>
-            </div>
+            <WelcomeNavbar />
 
             {/* Hero Section */}
-            <section id="hero-section" className="relative pt-32 pb-20 lg:pt-48 lg:pb-32 overflow-hidden">
+            <section id="hero-section" className="relative pt-32 md:pt-16 lg:pt-40 pb-20 lg:pb-32 overflow-hidden">
                 <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[600px] bg-gradient-to-b from-blue-100 to-transparent dark:from-blue-900/20 dark:to-transparent rounded-full blur-3xl -z-10 opacity-50"></div>
 
                 <div className="container mx-auto px-6 max-w-10xl text-center">
