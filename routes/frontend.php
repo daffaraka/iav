@@ -21,8 +21,9 @@ Route::prefix('helpdesk')->name('helpdesk.')->group(function () {
     Route::get('/tiket/tracking', [HomeAQRController::class, 'tracking'])->name('home.tiket-tracking');
     Route::post('/pencarian-tiket', [HomeAQRController::class, 'pencarianTiket'])->name('home.pencarianTiket');
     Route::get('/tiket/tracking/{tiket}', [HomeAQRController::class, 'show'])->name('home.tiket-show');
-    Route::post('/kepuasan/store/{id}', [HomeAQRController::class, 'storeKepuasan'])->name('home.kepuasan-store');
+    Route::post('/kepuasan/store/{tiket}', [HomeAQRController::class, 'storeKepuasan'])->name('home.kepuasan-store');
     Route::post('/get-siswa-by-nisn', [HomeAQRController::class, 'getSiswaByNisn'])->name('home.get-siswa');
+    Route::post('/get-karyawan-by-kode', [HomeAQRController::class, 'getKaryawanByKode'])->name('home.get-karyawan');
 
     Route::post('get-pic-by-dept', [SelectController::class, 'getPicByDept'])->name('home.get-pic-by-dept');
 

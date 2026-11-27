@@ -2,257 +2,315 @@
 
 namespace App\Http\Controllers\AQR;
 
-use App\Models\User;
-use App\Models\Tiket;
-use App\Mail\OpenTiketMail;
-use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
+use App\Mail\OpenTiketMail;
 use App\Models\AqrOption;
+use App\Models\Departement;
 use App\Models\FeaturedQuestion;
 use App\Models\FqInteraction;
 use App\Models\FqVote;
 use App\Models\MasterSiswa as Siswa;
+use App\Models\Tiket;
+use App\Models\TiketKaryawan;
+use App\Models\User;
+use App\Notifications\TiketKaryawanNotification;
+use App\Notifications\TiketNotification;
+use App\Services\NotificationDispatcher;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
+use Inertia\Inertia;
 
 class HomeAQRController extends Controller
 {
+    public function cekPengirim(Request $request)
+    {
+        $search = trim((string) $request->get('q', ''));
 
+        $query = FeaturedQuestion::published()
+            ->orderBy('is_pinned', 'desc')
+            ->orderBy('vote_count', 'desc')
+            ->orderBy('order');
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('judul', 'like', '%' . $search . '%')
+                    ->orWhere('jawaban', 'like', '%' . $search . '%')
+                    ->orWhere('kategori', 'like', '%' . $search . '%');
+            });
+        }
+
+        $featuredQuestions = $query->take(20)->get();
+
+        $votedIds = Auth::check()
+            ? FqVote::where('user_id', Auth::id())->pluck('featured_question_id')->toArray()
+            : [];
+
+        return Inertia::render('Helpdesk/HelpdeskLanding', [
+            'featuredQuestions' => $featuredQuestions,
+            'votedIds' => $votedIds,
+            'search' => $search,
+        ]);
+    }
 
     public function create(Request $request)
     {
-
-        if ($request->get('pengirim') == null) {
-            return redirect()->route('helpdesk.home.cek-pengirim');
-        }
         $pengirim = $request->get('pengirim');
 
-        if ($pengirim === 'Masyarakat Umum') {
-            return view('frontend.aqr.open-tiket-umum-new', compact('pengirim'));
-        } else {
-            $options = AqrOption::orderBy('nama_option', 'asc')->get();
-
-
-
-            return view('frontend.aqr.open-tiket-warga-new', compact(['pengirim', 'options']));
+        if (!in_array($pengirim, ['Warga Sekolah', 'Karyawan', 'Masyarakat Umum'], true)) {
+            return redirect()->route('helpdesk.home.cek-pengirim');
         }
-    }
 
-    public function cekPengirim()
-    {
-        $featuredQuestions = FeaturedQuestion::published()
-            ->orderBy('is_pinned', 'desc')
-            ->orderBy('vote_count', 'desc')
-            ->orderBy('order')
-            ->take(10)
-            ->get();
-        return view('frontend.aqr.cek-pengirim-new', compact('featuredQuestions'));
-    }
+        $options = $pengirim === 'Warga Sekolah'
+            ? AqrOption::orderBy('nama_option', 'asc')->get(['id', 'nama_option', 'kategori_pic'])
+            : [];
 
+        $departements = $pengirim === 'Karyawan'
+            ? $this->getDepartementOptions()
+            : [];
+
+        return Inertia::render('Helpdesk/HelpdeskOpenTicket', [
+            'pengirim' => $pengirim,
+            'options' => $options,
+            'departements' => $departements,
+        ]);
+    }
 
     public function storeTiket(Request $request)
     {
+        $pengirim = $request->input('pengirim');
 
-        // dd($request->all());
+        if ($pengirim === 'Karyawan') {
+            return $this->storeTiketKaryawan($request);
+        }
 
-        $option = AqrOption::where('id', $request->kendala)->first();
-
-        $request->validate([
-            'pengirim' => 'required',
-            'nama' => 'required_if:pengirim,Masyarakat Umum',
-            'no_hp' => 'required_if:pengirim,Masyarakat Umum',
-            'lokasi_kendala' => 'required_if:pengirim,Masyarakat Umum',
-            // 'choosefile' => 'required_if:pengirim,Masyarakat Umum',
-            'nisn' => 'required_if:pengirim,Warga Sekolah',
-            'nama' => 'required_if:pengirim,Warga Sekolah',
-            'no_hp' => 'required_if:pengirim,Warga Sekolah',
-            'lokasi_kendala' => 'required_if:pengirim,Warga Sekolah',
+        $validated = $request->validate([
+            'pengirim' => 'required|in:Masyarakat Umum,Warga Sekolah',
+            'nama' => 'required|string|max:100',
+            'no_hp' => 'required|string|max:30',
+            'email' => 'required|email|max:100',
+            'judul_kendala' => 'required|string|max:255',
+            'detail_kendala' => 'required|string',
+            'lokasi_kendala' => 'required|string|max:250',
+            'nisn' => 'required_if:pengirim,Warga Sekolah|nullable|string|max:50',
+            'nama_orangtua' => 'nullable|string|max:100',
+            'kendala' => 'required_if:pengirim,Warga Sekolah|nullable|exists:aqr_options,id',
+            'choosefile' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:10240',
         ], [
-            'nama.required_if' => 'Nama harus diisi jika pengirim adalah Masyarakat Umum',
-            'no_hp.required_if' => 'Nomor HP harus diisi jika pengirim adalah Masyarakat Umum',
-            'lokasi_kendala.required_if' => 'Lokasi kendala harus diisi jika pengirim adalah Masyarakat Umum',
-            'choosefile.required_if' => 'Bukti kendala harus diisi jika pengirim adalah Masyarakat Umum',
-            'nisn.required_if' => 'NISN harus diisi jika pengirim adalah Warga Sekolah',
-            'nama.required_if' => 'Nama harus diisi jika pengirim adalah Warga Sekolah',
-            'no_hp.required_if' => 'Nomor HP harus diisi jika pengirim adalah Warga Sekolah',
-            'lokasi_kendala.required_if' => 'Lokasi kendala harus diisi jika pengirim adalah Warga Sekolah',
+            'nama.required' => 'Nama lengkap harus diisi.',
+            'no_hp.required' => 'Nomor HP harus diisi.',
+            'email.required' => 'Email harus diisi.',
+            'lokasi_kendala.required' => 'Lokasi kendala harus diisi.',
+            'nisn.required_if' => 'NISN harus diisi untuk Warga Sekolah.',
+            'kendala.required_if' => 'Jenis kritik dan saran harus dipilih.',
         ]);
 
-        // Validasi untuk warga sekolah
-        if ($request->pengirim === 'Warga Sekolah') {
-            $siswa = Siswa::where('nisn', $request->nisn)->first();
+        $siswaId = null;
+        if ($pengirim === 'Warga Sekolah') {
+            $siswa = Siswa::where('nisn', $validated['nisn'])->first();
             if (!$siswa) {
-                return back()->withErrors(['nisn' => 'NISN tidak ditemukan dalam database siswa']);
+                return back()->withErrors(['nisn' => 'NISN tidak ditemukan dalam database siswa.'])->withInput();
             }
+            $siswaId = $siswa->id;
         }
 
+        $option = !empty($validated['kendala']) ? AqrOption::find($validated['kendala']) : null;
+
+        $path = '';
         if ($request->hasFile('choosefile')) {
             $file = $request->file('choosefile');
-            $fileName = time() . '.' . $file->getClientOriginalExtension();
-            $path = $file->move('tiket/' . date('Y') . '/', $fileName);
-        }
-
-        $noTiket = rand(100000, 999999);
-        if (Tiket::where('no_tiket', $noTiket)->exists()) {
-            $noTiket = rand(100000, 999999);
-        }
-
-        $siswaId = null;
-        if ($request->pengirim === 'Warga Sekolah' && $request->nisn) {
-            $siswa = Siswa::where('nisn', $request->nisn)->first();
-            $siswaId = $siswa ? $siswa->id : null;
+            $fileName = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
+            $destination = 'tiket/' . date('Y') . '/';
+            $file->move(public_path($destination), $fileName);
+            $path = $destination . $fileName;
         }
 
         $adminUnit = null;
-        if ($request->pengirim === 'Warga Sekolah') {
+        $jenjang = null;
+        $unit = '';
 
-            if ($option->kategori_pic == 'Psikolog') {
-                $lokasiParts = explode(' ', $request->lokasi_kendala);
-                $jenjang = $lokasiParts[0]; // KB, SD, SMA
-                $unit = end($lokasiParts); // Pamulang, Cinere, Jagakar
+        if ($pengirim === 'Warga Sekolah' && $option) {
+            $lokasiParts = explode(' ', trim($validated['lokasi_kendala']));
+            $jenjang = $lokasiParts[0] ?? null;
+            $unit = end($lokasiParts) ?: '';
+
+            if ($option->kategori_pic === 'Psikolog') {
                 $psikologQuery = User::where('unit', $unit)
                     ->where('jenjang', $jenjang)
-                    ->whereHas('roles', function ($q) {
-                        $q->where('name', 'psikolog');
-                    });
+                    ->whereHas('roles', fn ($q) => $q->where('name', 'psikolog'));
 
-                $psikologCount = $psikologQuery->count();
-
-                if ($psikologCount > 1) {
-                    $adminUnit = $psikologQuery->whereHas('roles', function ($q) {
-                        $q->where('name', 'kepala-psikolog');
-                    })->first();
+                if ((clone $psikologQuery)->count() > 1) {
+                    $adminUnit = (clone $psikologQuery)
+                        ->whereHas('roles', fn ($q) => $q->where('name', 'kepala-psikolog'))
+                        ->first();
                 } else {
                     $adminUnit = $psikologQuery->first();
                 }
             } else {
-                $lokasiParts = explode(' ', $request->lokasi_kendala);
-                $jenjang = $lokasiParts[0]; // KB, SD, SMA
-                $unit = end($lokasiParts); // Pamulang, Cinere, Jagakarsa
-                $adminUnit = User::where('unit', $unit)->where('jenjang', $jenjang)->where('jabatan', $option->kategori_pic)->first();
+                $adminUnit = User::where('unit', $unit)
+                    ->where('jenjang', $jenjang)
+                    ->where('jabatan', $option->kategori_pic)
+                    ->first();
             }
         }
 
+        $tiket = Tiket::create([
+            'nisn' => $validated['nisn'] ?? null,
+            'siswa_id' => $siswaId,
+            'no_hp' => $validated['no_hp'],
+            'nama' => $validated['nama'],
+            'nama_orangtua' => $validated['nama_orangtua'] ?? null,
+            'email' => $validated['email'],
+            'judul_kendala' => $validated['judul_kendala'],
+            'jenjang' => $jenjang,
+            'lokasi_kendala' => $validated['lokasi_kendala'],
+            'detail_kendala' => $validated['detail_kendala'],
+            'lokasi_sekolah' => $unit,
+            'status' => 'New',
+            'pengirim' => $pengirim,
+            'filename' => $path,
+            'admin_humas_id' => $adminUnit?->id,
+            'masalah_dept' => $option?->nama_option,
+            'option_id' => $option?->id,
+        ]);
 
-        // dd($adminUnit);
+        $this->sendOpenTiketMailSafely($validated['email'], [
+            'id' => $tiket->no_tiket,
+            'title' => 'Open Tiket #' . $tiket->no_tiket,
+            'name' => $tiket->nama,
+            'no_tiket' => $tiket->no_tiket,
+            'tanggal' => $tiket->created_at->isoFormat('D MMMM YYYY, HH:mm:ss'),
+            'judul_kendala' => $tiket->judul_kendala,
+            'lokasi_kendala' => $tiket->lokasi_kendala,
+            'detail_kendala' => $tiket->detail_kendala,
+        ]);
 
-
-
-
-        try {
-            $tiket = Tiket::create([
-                'no_tiket' => $noTiket,
-                'nisn' => $request->nisn,
-                'siswa_id' => $siswaId,
-                'no_hp' => $request->no_hp,
-                'nama' => $request->nama,
-                'nama_orangtua' => $request->nama_orangtua,
-                'email' => $request->email,
-                'judul_kendala' => $request->judul_kendala,
-                'jenjang' => $request->pengirim === 'Warga Sekolah' ? explode(' ', $request->lokasi_kendala)[0] : null,
-                'lokasi_kendala' => $request->pengirim === 'Warga Sekolah' ? $request->lokasi_kendala : null,
-                'detail_kendala' => $request->detail_kendala,
-                'lokasi_sekolah' => $unit ?? '',
-                'status' => 'New',
-                'pengirim' => $request->pengirim,
-                'filename' => $path ?? '',
-                'admin_humas_id' => $adminUnit ? $adminUnit->id : null,
-                'masalah_dept' => $option->nama_option ?? null,
-                'option_id' => $option->id ?? null
-            ]);
-
-
-            $data = [
-                'id' => $tiket->no_tiket,
-                'title' => 'Open Tiket ID ' . $tiket->id,
-                'name' => $request->nama,
-                'no_tiket' => $tiket->no_tiket,
-                'tanggal' => $tiket->created_at->isoFormat('D MMMM YYYY, HH:mm:ss'),
-                'judul_kendala' => $request->judul_kendala,
-                'lokasi_kendala' => $request->lokasi_kendala,
-                'detail_kendala' => $request->detail_kendala,
-                'body' => 'Testing Kirim Email di AQR'
-
-            ];
-
-
-            // Mail::to('daffarakals@gmail.com')->send(new OpenTiketMail($data));
-
-            if (!empty($request->email)) {
-                Mail::to($request->email)->send(new OpenTiketMail($data));
-            }
-
-
-
-            return redirect()->route('helpdesk.home.tiket-show', ['tiket' => $tiket->no_tiket])
-                ->with('success_tiket', true);
-        } catch (\Throwable $th) {
-
-            // return dd(json_encode($th->getMessage()));
-            return redirect()->back()->with('error', $th->getMessage());
+        $dispatcher = app(NotificationDispatcher::class);
+        $notif = new TiketNotification($tiket, 'Tiket bantuan baru dari ' . $tiket->nama . ': ' . $tiket->judul_kendala, 'new');
+        $receivers = $tiket->getProblemReceivers();
+        if ($adminUnit) {
+            $receivers->push($adminUnit);
         }
+        $dispatcher->sendToUsers($receivers, $notif);
+
+        return redirect()->route('helpdesk.home.tiket-show', ['tiket' => $tiket->no_tiket])
+            ->with('success_tiket', true);
     }
-
 
     public function tracking()
     {
-        return view('frontend.aqr.tracking-tiket-new');
+        return Inertia::render('Helpdesk/HelpdeskTracking');
     }
 
     public function pencarianTiket(Request $request)
     {
-        $noTiket = $request->no_tiket ?? $request->no_tiket;
-        $email = $request->email ?? $request->email;
-        $tiket = Tiket::with('first_pic', 'pic', 'progres')
-            ->where('no_tiket', $noTiket)
-            ->where('email', $email)
-            ->first();
+        $validated = $request->validate([
+            'no_tiket' => 'required|string|max:100',
+            'email' => 'required|email|max:150',
+        ]);
 
+        $noTiket = trim($validated['no_tiket']);
+        $email = trim($validated['email']);
 
-        // dd($tiket);
-
-        if ($tiket == null) {
-            return redirect()->route('helpdesk.home.tiket-tracking')->with('error', 'Tiket Tidak Ditemukan. Pastikan nomor tiket dan email anda benar');
+        if (str_starts_with(strtoupper($noTiket), 'EMP-')) {
+            $tiket = TiketKaryawan::with('user')
+                ->where('no_tiket', $noTiket)
+                ->where(function ($q) use ($email) {
+                    $q->where('email', $email)
+                        ->orWhereHas('user', fn ($u) => $u->where('email', $email));
+                })
+                ->first();
         } else {
-            return redirect()->route('helpdesk.home.tiket-show', ['tiket' => $tiket->no_tiket]);
+            $tiket = Tiket::where('no_tiket', $noTiket)
+                ->where('email', $email)
+                ->first();
         }
+
+        if (!$tiket) {
+            return redirect()->route('helpdesk.home.tiket-tracking')
+                ->with('error', 'Tiket tidak ditemukan. Pastikan nomor tiket dan email Anda sudah benar.');
+        }
+
+        return redirect()->route('helpdesk.home.tiket-show', ['tiket' => $tiket->no_tiket]);
     }
 
-    public function show($tiket)
+    public function show(string $tiket)
     {
-        $tiket = Tiket::with('first_pic', 'pic', 'progres', 'option')
-            ->where('no_tiket', $tiket)
-            ->first();
-        // dd($tiket);
-        return view('frontend.aqr.detail-tracking-tiket-new', compact('tiket'));
+        $ticketData = $this->resolvePublicTicket($tiket);
+        abort_if(!$ticketData, 404);
+
+        return Inertia::render('Helpdesk/HelpdeskTicketDetail', [
+            'tiket' => $ticketData,
+            'successTiket' => (bool) session('success_tiket', false),
+        ]);
     }
 
-
-    public function storeKepuasan($id, Request $request)
+    public function storeKepuasan(string $tiket, Request $request)
     {
+        $validated = $request->validate([
+            'rating' => 'required|integer|min:1|max:5',
+            'deskripsi_penilaian' => 'nullable|string|max:1000',
+        ]);
 
-        // dd($request->all());
-        $tiket = Tiket::find($id);
-        // $tiket->kepuasan = $request->kepuasan;
-        $tiket->rating = $request->rating;
-        $tiket->deskripsi_penilaian = $request->deskripsi_penilaian;
-        $tiket->status = 'Selesai';
-        $tiket->save();
-        return redirect()->back()->with('success', 'Anda telah mengisikan kepuasan');
+        if (str_starts_with(strtoupper($tiket), 'EMP-')) {
+            $record = TiketKaryawan::where('no_tiket', $tiket)->firstOrFail();
+        } else {
+            $record = Tiket::where('no_tiket', $tiket)->first() ?? Tiket::findOrFail($tiket);
+        }
+
+        $record->rating = $validated['rating'];
+        $record->kepuasan = $validated['rating'] >= 4 ? 'Puas' : 'Tidak Puas';
+        $record->deskripsi_penilaian = $validated['deskripsi_penilaian'] ?? null;
+        $record->status = 'Selesai';
+        if (!$record->waktu_close) {
+            $record->waktu_close = now();
+        }
+        $record->save();
+
+        return redirect()->back()->with('success', 'Terima kasih, penilaian kepuasan Anda berhasil disimpan.');
     }
 
     public function getSiswaByNisn(Request $request)
     {
-        $siswa = Siswa::where('nisn', $request->nisn)->first();
+        $siswa = Siswa::where('nisn', trim((string) $request->nisn))->first();
         if ($siswa) {
+            return response()->json(['success' => true, 'data' => $siswa]);
+        }
+
+        return response()->json(['success' => false, 'message' => 'NISN tidak ditemukan dalam database siswa.']);
+    }
+
+    public function getKaryawanByKode(Request $request)
+    {
+        $raw = trim((string) $request->input('kode_karyawan', ''));
+        if ($raw === '') {
+            return response()->json(['success' => false, 'message' => 'Kode karyawan atau NIP harus diisi.']);
+        }
+
+        $karyawan = $this->findKaryawanByKodeOrNip($raw);
+
+        if (!$karyawan) {
             return response()->json([
-                'success' => true,
-                'data' => $siswa
+                'success' => false,
+                'message' => 'Kode karyawan atau NIP tidak ditemukan dalam data pegawai Avicenna.',
             ]);
         }
+
+        $validEmail = filter_var($karyawan->email, FILTER_VALIDATE_EMAIL) ? $karyawan->email : '';
+
         return response()->json([
-            'success' => false,
-            'message' => 'NISN tidak ditemukan'
+            'success' => true,
+            'data' => [
+                'id' => $karyawan->id,
+                'name' => $karyawan->name,
+                'kode_karyawan' => $karyawan->kode_karyawan,
+                'unit' => $karyawan->unit,
+                'jenjang' => $karyawan->jenjang,
+                'departemen' => $karyawan->departemen,
+                'jabatan' => $karyawan->jabatan,
+                'email' => $validEmail,
+                'no_hp' => $karyawan->no_hp ?? '',
+            ],
         ]);
     }
 
@@ -303,6 +361,7 @@ class HomeAQRController extends Controller
         if ($vote) {
             $vote->delete();
             $fq->decrement('vote_count');
+
             return response()->json(['voted' => false, 'new_count' => $fq->vote_count]);
         }
 
@@ -313,5 +372,195 @@ class HomeAQRController extends Controller
         $fq->increment('vote_count');
 
         return response()->json(['voted' => true, 'new_count' => $fq->vote_count]);
+    }
+
+    private function storeTiketKaryawan(Request $request)
+    {
+        $validated = $request->validate([
+            'kode_karyawan' => 'required|string|max:60',
+            'email' => 'required|email|max:150',
+            'no_hp' => 'required|string|max:30',
+            'judul_kendala' => 'required|string|max:255',
+            'departemen' => 'required|string|max:50',
+            'masalah_dept' => 'required|string|max:255',
+            'lokasi_kendala' => 'required|string|max:250',
+            'detail_kendala' => 'required|string',
+            'choosefile' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:10240',
+        ], [
+            'kode_karyawan.required' => 'Kode karyawan harus diverifikasi terlebih dahulu.',
+            'email.required' => 'Email aktif harus diisi.',
+            'no_hp.required' => 'Nomor HP/WhatsApp harus diisi.',
+            'departemen.required' => 'Departemen tujuan harus dipilih.',
+        ]);
+
+        $karyawan = $this->findKaryawanByKodeOrNip($validated['kode_karyawan']);
+        if (!$karyawan) {
+            return back()->withErrors(['kode_karyawan' => 'Kode karyawan tidak ditemukan.'])->withInput();
+        }
+
+        if (empty($karyawan->no_hp) && !empty($validated['no_hp'])) {
+            $karyawan->update(['no_hp' => $validated['no_hp']]);
+        }
+
+        $path = $request->hasFile('choosefile')
+            ? $request->file('choosefile')->store('tiket_karyawan', 'public')
+            : null;
+
+        $tiket = TiketKaryawan::create([
+            'user_id' => $karyawan->id,
+            'no_hp' => $validated['no_hp'],
+            'email' => $validated['email'],
+            'judul_kendala' => $validated['judul_kendala'],
+            'departemen' => $validated['departemen'],
+            'masalah_dept' => $validated['masalah_dept'],
+            'lokasi_kendala' => $validated['lokasi_kendala'],
+            'detail_kendala' => $validated['detail_kendala'],
+            'status' => 'New',
+            'source' => 'helpdesk',
+            'filename' => $path,
+        ]);
+
+        $this->sendOpenTiketMailSafely($validated['email'], [
+            'id' => $tiket->no_tiket,
+            'title' => 'Open Tiket Karyawan #' . $tiket->no_tiket,
+            'name' => $karyawan->name,
+            'no_tiket' => $tiket->no_tiket,
+            'tanggal' => $tiket->created_at->isoFormat('D MMMM YYYY, HH:mm:ss'),
+            'judul_kendala' => $tiket->judul_kendala,
+            'lokasi_kendala' => $tiket->lokasi_kendala,
+            'detail_kendala' => $tiket->detail_kendala,
+        ]);
+
+        $admins = User::whereHas('roles', fn ($q) => $q->whereIn('name', [
+            'super-admin',
+            'humas',
+            'tata-usaha',
+            'kepala-tata-usaha',
+        ]))->get();
+
+        app(NotificationDispatcher::class)->sendToUsers(
+            $admins,
+            new TiketKaryawanNotification($tiket, 'Tiket karyawan baru dari ' . $karyawan->name . ': ' . $tiket->judul_kendala, 'new'),
+            $karyawan->id
+        );
+
+        return redirect()->route('helpdesk.home.tiket-show', ['tiket' => $tiket->no_tiket])
+            ->with('success_tiket', true);
+    }
+
+    private function findKaryawanByKodeOrNip(string $raw): ?User
+    {
+        $normalized = preg_replace('/[\s\-]+/', '', strtoupper(trim($raw)));
+        if ($normalized === '') {
+            return null;
+        }
+
+        return User::whereRaw(
+            "REPLACE(REPLACE(UPPER(TRIM(COALESCE(kode_karyawan, ''))), ' ', ''), '-', '') = ?",
+            [$normalized]
+        )->first();
+    }
+
+    private function resolvePublicTicket(string $noTiket): ?array
+    {
+        if (str_starts_with(strtoupper($noTiket), 'EMP-')) {
+            $record = TiketKaryawan::with(['user', 'admin', 'pic', 'progres' => fn ($q) => $q->with('user')->latest()])
+                ->where('no_tiket', $noTiket)
+                ->first();
+
+            if (!$record) {
+                return null;
+            }
+
+            return [
+                'id' => $record->id,
+                'type' => 'karyawan',
+                'no_tiket' => $record->no_tiket,
+                'status' => $record->status,
+                'pengirim' => 'Karyawan',
+                'nama' => $record->user?->name ?? 'Karyawan',
+                'email' => $record->email ?: $record->user?->email,
+                'no_hp' => $record->no_hp ?: $record->user?->no_hp,
+                'judul_kendala' => $record->judul_kendala,
+                'kategori' => trim(($record->departemen ?? '') . ($record->masalah_dept ? ' • ' . $record->masalah_dept : '')),
+                'lokasi_kendala' => $record->lokasi_kendala,
+                'detail_kendala' => $record->detail_kendala,
+                'attachment_url' => $record->filename ? '/storage/' . ltrim($record->filename, '/') : null,
+                'pic_name' => $record->pic?->name ?? $record->admin?->name ?? 'Menunggu Penugasan',
+                'rating' => $record->rating,
+                'deskripsi_penilaian' => $record->deskripsi_penilaian,
+                'created_at' => $record->created_at?->toIso8601String(),
+                'progres' => $record->progres->map(fn ($p) => [
+                    'id' => $p->id,
+                    'penanganan' => $p->keterangan,
+                    'author' => $p->user?->name ?? 'Tim Support',
+                    'attachment_url' => $p->filename ? '/storage/' . ltrim($p->filename, '/') : null,
+                    'created_at' => $p->created_at?->toIso8601String(),
+                ])->values()->toArray(),
+            ];
+        }
+
+        $record = Tiket::with(['first_pic', 'pic', 'option', 'progres' => fn ($q) => $q->latest()])
+            ->where('no_tiket', $noTiket)
+            ->first();
+
+        if (!$record) {
+            return null;
+        }
+
+        return [
+            'id' => $record->id,
+            'type' => 'aqr',
+            'no_tiket' => $record->no_tiket,
+            'status' => $record->status,
+            'pengirim' => $record->pengirim,
+            'nama' => $record->nama,
+            'email' => $record->email,
+            'no_hp' => $record->no_hp,
+            'judul_kendala' => $record->judul_kendala,
+            'kategori' => $record->option?->nama_option ?? $record->masalah_dept,
+            'lokasi_kendala' => $record->lokasi_kendala ?: $record->lokasi_sekolah,
+            'detail_kendala' => $record->detail_kendala,
+            'attachment_url' => $record->filename ? '/' . ltrim($record->filename, '/') : null,
+            'pic_name' => $record->pic?->name ?? $record->first_pic?->name ?? 'Menunggu Penugasan',
+            'rating' => $record->rating,
+            'deskripsi_penilaian' => $record->deskripsi_penilaian,
+            'created_at' => $record->created_at?->toIso8601String(),
+            'progres' => $record->progres->map(fn ($p) => [
+                'id' => $p->id,
+                'penanganan' => $p->penanganan,
+                'author' => $record->pic?->name ?? $record->first_pic?->name ?? 'Admin AQR',
+                'attachment_url' => $p->fotopengerjaan ? '/' . ltrim($p->fotopengerjaan, '/') : null,
+                'created_at' => $p->created_at?->toIso8601String(),
+            ])->values()->toArray(),
+        ];
+    }
+
+    private function getDepartementOptions(): array
+    {
+        $departements = Departement::orderBy('nama_dept')
+            ->pluck('nama_dept')
+            ->filter()
+            ->values()
+            ->toArray();
+
+        if (!in_array('Lainnya', $departements, true)) {
+            $departements[] = 'Lainnya';
+        }
+
+        return $departements;
+    }
+
+    private function sendOpenTiketMailSafely(?string $email, array $data): void
+    {
+        if (!$email || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return;
+        }
+
+        try {
+            Mail::to($email)->send(new OpenTiketMail($data));
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 }
