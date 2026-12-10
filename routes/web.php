@@ -134,6 +134,12 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
+    // === Operasional: Audit Log Trail (Inertia Web Routes) ===
+    Route::prefix('audit-log')->name('audit-log.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\NewMigration\AuditLogController::class, 'index'])->name('index');
+        Route::get('/export', [\App\Http\Controllers\NewMigration\AuditLogController::class, 'export'])->name('export');
+    });
+
 
     Route::get('scan-qr', [QRCodeGenerator::class, 'qrCodeScan'])->name('qrCodeScan');
     Route::post('scan-qr-code', [QRCodeGenerator::class, 'scanQrCode'])->name('scan.scanQrCode');

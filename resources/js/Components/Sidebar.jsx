@@ -18,9 +18,14 @@ export default function Sidebar({ isSidebarOpen, isMobile, setIsSidebarOpen }) {
         [auth?.user?.roles]
     );
 
+    const userPermissions = useMemo(
+        () => auth?.permission_names || [],
+        [auth?.permission_names]
+    );
+
     const visibleGroups = useMemo(
-        () => filterVisibleMenuGroups(userRoles),
-        [userRoles]
+        () => filterVisibleMenuGroups(userRoles, userPermissions),
+        [userRoles, userPermissions]
     );
 
     const currentPath = useMemo(() => normalizePath(url), [url]);

@@ -252,6 +252,23 @@ export const SIDEBAR_MENU_GROUPS = [
             },
         ],
     },
+    {
+        id: 'operasional',
+        label: 'Operasional',
+        icon: 'ph-duotone ph-database',
+        dotClass: 'bg-indigo-500',
+        hoverIconClass: 'group-hover:text-indigo-400',
+        items: [
+            {
+                id: 'operasional-audit-log',
+                label: 'Audit Log Aktivitas',
+                title: 'Operasional - Audit Log Aktivitas',
+                href: '/audit-log',
+                icon: 'ph-duotone ph-clock-counter-clockwise',
+                permissions: ['view-audit-log'],
+            },
+        ],
+    },
 ];
 
 /**
@@ -294,22 +311,33 @@ export function isMenuItemActive(item, currentPath) {
     return matchesPrefix(currentPath, targetPath);
 }
 
-function hasAnyUserRole(requiredRoles, userRoles) {
-    if (!requiredRoles || requiredRoles.length === 0) {
+function hasMenuAccess(entry, userRoles, userPermissions = []) {
+    const hasRoles = Boolean(entry.roles && entry.roles.length > 0);
+    const hasPerms = Boolean(entry.permissions && entry.permissions.length > 0);
+
+    if (!hasRoles && !hasPerms) {
         return true;
     }
-    return requiredRoles.some((role) => userRoles.includes(role));
+
+    if (userRoles.includes('super-admin')) {
+        return true;
+    }
+
+    const roleMatched = hasRoles && entry.roles.some((role) => userRoles.includes(role));
+    const permMatched = hasPerms && entry.permissions.some((perm) => userPermissions.includes(perm));
+
+    return roleMatched || permMatched;
 }
 
 /**
- * Filter menu groups and their items according to the authenticated user's roles.
+ * Filter menu groups and their items according to the authenticated user's roles and permissions.
  */
-export function filterVisibleMenuGroups(userRoles) {
+export function filterVisibleMenuGroups(userRoles, userPermissions = []) {
     return SIDEBAR_MENU_GROUPS
-        .filter((group) => hasAnyUserRole(group.roles, userRoles))
+        .filter((group) => hasMenuAccess(group, userRoles, userPermissions))
         .map((group) => ({
             ...group,
-            items: group.items.filter((item) => hasAnyUserRole(item.roles, userRoles)),
+            items: group.items.filter((item) => hasMenuAccess(item, userRoles, userPermissions)),
         }))
         .filter((group) => group.items.length > 0);
 }

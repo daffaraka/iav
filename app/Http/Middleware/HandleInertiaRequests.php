@@ -29,9 +29,14 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $user = $request->user();
+
         return array_merge(parent::share($request), [
             'auth' => [
-                'user' => $request->user() ? $request->user()->load('roles', 'permissions') : null,
+                'user' => $user ? $user->load('roles', 'permissions') : null,
+                'permission_names' => fn () => $user
+                    ? $user->getAllPermissions()->pluck('name')->values()->all()
+                    : [],
             ],
             // 'flash' => [
             //     'message' => fn () => $request->session()->get('message')
