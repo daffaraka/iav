@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   DndContext,
   DragOverlay,
@@ -17,12 +17,16 @@ import { router } from '@inertiajs/react';
 const COLUMNS = [
   { id: 'new', title: 'New' },
   { id: 'progress', title: 'In Progress' },
-  { id: 'done', title: 'Done' }
+  { id: 'done', title: 'Done' },
 ];
 
-export default function KanbanBoard({ initialTasks, auth, onTaskClick, onAddTask }) {
-  const [tasks, setTasks] = useState(initialTasks || []);
+export default function KanbanBoard({ initialTasks = [], auth, taskWeights = [], onTaskClick, onAddTask }) {
+  const [tasks, setTasks] = useState(initialTasks);
   const [activeTask, setActiveTask] = useState(null);
+
+  useEffect(() => {
+    setTasks(initialTasks || []);
+  }, [initialTasks]);
 
   const columns = useMemo(() => COLUMNS, []);
 
@@ -37,16 +41,21 @@ export default function KanbanBoard({ initialTasks, auth, onTaskClick, onAddTask
     })
   );
 
+  const canMoveTask = (task) => {
+    if (!task || !auth?.user) return false;
+    const isAdmin = auth.user.roles?.some((r) =>
+      ['admin', 'super-admin'].includes(r.name?.toLowerCase())
+    );
+    if (isAdmin) return true;
+    if (Number(task.pic_id) === Number(auth.user.id)) return true;
+    return Boolean(task.collaborators?.some((c) => Number(c.id) === Number(auth.user.id)));
+  };
+
   const handleDragStart = (event) => {
-    const { active } = event;
-    const task = tasks.find((t) => t.id === active.id);
-    
-    // Check ownership
-    if (task && auth.user.id !== task.pic_id && auth.user.role !== 'admin') {
-      // Could trigger a toast or shake animation here via global state/ref
+    const task = tasks.find((t) => t.id === event.active.id);
+    if (!task || !canMoveTask(task)) {
       return;
     }
-    
     setActiveTask(task);
   };
 
@@ -56,7 +65,6 @@ export default function KanbanBoard({ initialTasks, auth, onTaskClick, onAddTask
 
     const activeId = active.id;
     const overId = over.id;
-
     if (activeId === overId) return;
 
     const isActiveTask = active.data.current?.type === 'Task';
@@ -65,73 +73,81 @@ export default function KanbanBoard({ initialTasks, auth, onTaskClick, onAddTask
 
     if (!isActiveTask) return;
 
-    // Dropping a Task over another Task
-    if (isActiveTask && isOverTask) {
-      setTasks((tasks) => {
-        const activeIndex = tasks.findIndex((t) => t.id === activeId);
-        const overIndex = tasks.findIndex((t) => t.id === overId);
+    setTasks((prev) => {
+      const activeIndex = prev.findIndex((t) => t.id === activeId);
+      if (activeIndex === -1 || !canMoveTask(prev[activeIndex])) return prev;
 
-        if (tasks[activeIndex].column_id !== tasks[overIndex].column_id) {
-          const newTasks = [...tasks];
-          newTasks[activeIndex].column_id = tasks[overIndex].column_id;
-          return arrayMove(newTasks, activeIndex, overIndex);
-        }
+      if (isOverTask) {
+        const overIndex = prev.findIndex((t) => t.id === overId);
+        if (overIndex === -1) return prev;
 
-        return arrayMove(tasks, activeIndex, overIndex);
-      });
-    }
+        const updated = prev.map((item, idx) =>
+          idx === activeIndex ? { ...item, column_id: prev[overIndex].column_id } : item
+        );
+        return arrayMove(updated, activeIndex, overIndex);
+      }
 
-    // Dropping a Task over an empty Column
-    if (isActiveTask && isOverColumn) {
-      setTasks((tasks) => {
-        const activeIndex = tasks.findIndex((t) => t.id === activeId);
-        const newTasks = [...tasks];
-        newTasks[activeIndex].column_id = overId;
-        return arrayMove(newTasks, activeIndex, activeIndex);
-      });
-    }
+      if (isOverColumn) {
+        return prev.map((item, idx) =>
+          idx === activeIndex ? { ...item, column_id: overId } : item
+        );
+      }
+
+      return prev;
+    });
   };
 
   const handleDragEnd = (event) => {
-    setActiveTask(null);
     const { active, over } = event;
-    if (!over) return;
+    setActiveTask(null);
+
+    if (!over) {
+      setTasks(initialTasks || []);
+      return;
+    }
 
     const activeId = active.id;
-    const overId = over.id;
-    
-    const activeTask = tasks.find((t) => t.id === activeId);
-    
-    // Check if task actually moved column
-    const initialTask = initialTasks.find(t => t.id === activeId);
-    if (activeTask && initialTask && activeTask.column_id !== initialTask.column_id) {
-        // Persist to backend
-        router.post(route('kanban.task.move', activeId), {
-            column_id: activeTask.column_id,
-            // position could be added here if backend supports ordering
-        }, {
-            preserveScroll: true,
-            preserveState: true,
-            onError: () => {
-                // Revert on error
-                setTasks(initialTasks);
-            }
-        });
+    const movedTask = tasks.find((t) => t.id === activeId);
+    const originalTask = initialTasks.find((t) => t.id === activeId);
+
+    if (!movedTask || !originalTask || !canMoveTask(movedTask)) {
+      setTasks(initialTasks || []);
+      return;
+    }
+
+    const columnTasks = tasks.filter((t) => t.column_id === movedTask.column_id);
+    const orderedIds = columnTasks.map((t) => t.id);
+    const newPosition = orderedIds.indexOf(activeId);
+
+    if (
+      movedTask.column_id !== originalTask.column_id ||
+      newPosition !== Number(originalTask.position ?? -1)
+    ) {
+      router.post(
+        `/kanban/task/${activeId}/move`,
+        {
+          column_id: movedTask.column_id,
+          position: Math.max(0, newPosition),
+          ordered_ids: orderedIds,
+        },
+        {
+          preserveScroll: true,
+          onError: () => setTasks(initialTasks || []),
+        }
+      );
     }
   };
 
   const dropAnimation = {
     sideEffects: defaultDropAnimationSideEffects({
       styles: {
-        active: {
-          opacity: '0.5',
-        },
+        active: { opacity: '0.5' },
       },
     }),
   };
 
   return (
-    <div className="h-full flex overflow-x-auto pb-4 gap-6 pt-2 kanban-column-scroll">
+    <div className="h-full flex overflow-x-auto pb-4 gap-4 pt-1 kanban-column-scroll">
       <DndContext
         sensors={sensors}
         collisionDetection={closestCorners}
@@ -144,13 +160,14 @@ export default function KanbanBoard({ initialTasks, auth, onTaskClick, onAddTask
             key={col.id}
             column={col}
             tasks={tasks.filter((task) => task.column_id === col.id)}
+            taskWeights={taskWeights}
             onTaskClick={onTaskClick}
             onAddTask={onAddTask}
           />
         ))}
 
         <DragOverlay dropAnimation={dropAnimation}>
-          {activeTask ? <KanbanCard task={activeTask} isOverlay /> : null}
+          {activeTask ? <KanbanCard task={activeTask} taskWeights={taskWeights} isOverlay /> : null}
         </DragOverlay>
       </DndContext>
     </div>
