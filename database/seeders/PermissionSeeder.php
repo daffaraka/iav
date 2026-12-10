@@ -59,7 +59,10 @@ class PermissionSeeder extends Seeder
             'konfirmasi-ojol',
             'konfirmasi-penyerahan',
             'monitor-all-tiket-karyawan',
-            'tiket-karyawan-finish'
+            'tiket-karyawan-finish',
+            'view-audit-log',
+            'view-all-unit-audit-log',
+            'export-audit-log',
         ];
 
         foreach ($specificPermissions as $permission) {

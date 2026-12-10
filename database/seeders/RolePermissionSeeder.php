@@ -126,5 +126,19 @@ class RolePermissionSeeder extends Seeder
                 $role->givePermissionTo(['monitor-all-tiket-karyawan', 'tiket-karyawan-finish']);
             }
         }
+
+        // Permission Audit Log Trail (berjenjang sesuai kewenangan monitoring)
+        foreach (['super-admin', 'direktur', 'humas', 'kepala-sekolah', 'kepala-tata-usaha', 'kadept'] as $auditRole) {
+            Role::firstOrCreate(['name' => $auditRole, 'guard_name' => 'web'])
+                ->givePermissionTo('view-audit-log');
+        }
+        foreach (['super-admin', 'direktur', 'humas'] as $allUnitAuditRole) {
+            Role::firstOrCreate(['name' => $allUnitAuditRole, 'guard_name' => 'web'])
+                ->givePermissionTo('view-all-unit-audit-log');
+        }
+        foreach (['super-admin', 'direktur', 'humas', 'kepala-sekolah'] as $exportAuditRole) {
+            Role::firstOrCreate(['name' => $exportAuditRole, 'guard_name' => 'web'])
+                ->givePermissionTo('export-audit-log');
+        }
     }
 }
