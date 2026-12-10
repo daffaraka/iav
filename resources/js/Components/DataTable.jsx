@@ -9,7 +9,7 @@ import {
 } from '@tanstack/react-table';
 import Skeleton from './Skeleton';
 
-export default function DataTable({ columns, data, searchable = true, loading = false }) {
+export default function DataTable({ columns, data, searchable = true, loading = false, onRowClick = null }) {
   const [globalFilter, setGlobalFilter] = useState('');
   const [pagination, setPagination] = useState({
     pageIndex: 0,
@@ -136,7 +136,12 @@ export default function DataTable({ columns, data, searchable = true, loading = 
                 table.getRowModel().rows.map((row) => (
                   <tr
                     key={row.id}
-                    className="hover:bg-surface-50 dark:hover:bg-surface-700/50 transition-colors"
+                    onClick={() => onRowClick && onRowClick(row.original)}
+                    className={`transition-colors ${
+                      onRowClick
+                        ? 'cursor-pointer hover:bg-surface-100/80 dark:hover:bg-surface-700/80'
+                        : 'hover:bg-surface-50 dark:hover:bg-surface-700/50'
+                    }`}
                   >
                     {row.getVisibleCells().map((cell) => (
                       <td key={cell.id} className="px-6 py-4 text-slate-700 dark:text-slate-300">

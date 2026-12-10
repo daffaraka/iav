@@ -11,34 +11,50 @@ use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 class WigController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $wigsQuery = Wig::withCount('lead_measures')
-            ->with(['deptartement', 'user', 'wig_progresses']);
-
-        $wigs = $wigsQuery->paginate(10);
-
-        $allWigs = Wig::with('wig_progresses')->get();
-        $totalWigs = $allWigs->count();
-        $activeWigs = $allWigs->where('status_wig', 1)->count();
-
-        // Calculate overall average progress
-        $totalProgress = 0;
-        foreach ($allWigs as $w) {
-            $totalProgress += (float) $w->wig_progresses->sum('progress_wig');
-        }
-        $averageProgress = $totalWigs > 0 ? round($totalProgress / $totalWigs, 2) : 0;
-
         return Inertia::render('Wig/WigIndex', [
-            'wigs' => $wigs,
-            'totalWigs' => $totalWigs,
-            'activeWigs' => $activeWigs,
-            'averageProgress' => $averageProgress
+            'departements' => fn() => Departement::orderBy('nama_dept')->get(['id', 'nama_dept']),
+            'wigs' => function () use ($request) {
+                $wigsQuery = Wig::withCount('lead_measures')
+                    ->with(['deptartement', 'user', 'wig_progresses', 'wig_histories'])
+                    ->latest();
+
+                if ($request->filled('departement_id')) {
+                    $wigsQuery->where('departement_id', $request->departement_id);
+                }
+
+                $wigs = $wigsQuery->get();
+
+                // Hitung total progres per WIG (dari wig_histories atau wig_progresses)
+                $wigs->each(function ($w) {
+                    $realisasiSum = (float) $w->wig_histories->sum('realisasi');
+                    $progressSum = (float) $w->wig_progresses->sum('progress_wig');
+                    $w->total_progress = $realisasiSum > 0 ? $realisasiSum : $progressSum;
+                });
+
+                return $wigs;
+            },
+            'totalWigs' => fn() => Wig::count(),
+            'activeWigs' => fn() => Wig::where('status_wig', '1')->count(),
+            'averageProgress' => function () {
+                $allWigs = Wig::with(['wig_progresses', 'wig_histories'])->get();
+                $totalWigs = $allWigs->count();
+                $totalProgress = 0;
+                foreach ($allWigs as $w) {
+                    $realisasiSum = (float) $w->wig_histories->sum('realisasi');
+                    $progressSum = (float) $w->wig_progresses->sum('progress_wig');
+                    $totalProgress += ($realisasiSum > 0 ? $realisasiSum : $progressSum);
+                }
+                return $totalWigs > 0 ? round($totalProgress / $totalWigs, 2) : 0;
+            },
+            'filters' => fn() => $request->only('departement_id')
         ]);
     }
 
@@ -61,17 +77,28 @@ class WigController extends Controller
             'tanggal_mulai_wig' => 'required|date',
             'tanggal_berakhir_wig' => 'required|date',
             'departement_id' => 'required|exists:departements,id',
-            // 'bobot_kpi' => 'numeric|min:0'
+            'bobot_kpi' => 'nullable|numeric|min:0|max:100',
+            'status_wig' => 'nullable'
         ]);
 
         $validated['user_id'] = Auth::id();
         $validated['unit_wig'] = '%';
         $validated['from_x'] = 0;
         $validated['to_y'] = 100;
+        $validated['bobot_kpi'] = $validated['bobot_kpi'] ?? 100;
+
+        if (!empty($validated['status_wig'])) {
+            $val = (string) $validated['status_wig'];
+            if ($val === 'Aktif' || $val === '1') $validated['status_wig'] = '1';
+            elseif ($val === 'Selesai' || $val === '2') $validated['status_wig'] = '2';
+            elseif ($val === 'Tidak Aktif' || $val === '3' || $val === '0') $validated['status_wig'] = '3';
+        } else {
+            $validated['status_wig'] = '1';
+        }
 
         Wig::create($validated);
 
-        return redirect()->route('wig.index');
+        return redirect()->route('wig.index')->with('success', 'WIG berhasil ditambahkan');
     }
 
     public function historyIndex(\Illuminate\Http\Request $request, Wig $wig)
@@ -89,9 +116,9 @@ class WigController extends Controller
         $histories = $query->paginate(10)->withQueryString();
 
         return Inertia::render('Wig/WigHistoriesAll', [
-            'wig' => $wig,
-            'histories' => $histories,
-            'filters' => $request->only('search')
+            'wig' => fn() => $wig,
+            'histories' => fn() => $histories,
+            'filters' => fn() => $request->only('search')
         ]);
     }
 
@@ -118,67 +145,38 @@ class WigController extends Controller
 
     public function show(Wig $wig)
     {
-        $wig->load([
-            'lead_measures',
-            'deptartement',
-            'user',
-            'wig_progresses'
-        ]);
-
-        $score = (float) $wig->wig_histories()->sum('realisasi');
-
-        $progressTerbaru = $wig->wig_histories()
-            ->orderBy('tanggal', 'desc')
-            ->orderBy('created_at', 'desc')
-            ->take(5)
-            ->get();
-
-        $tasks = \Illuminate\Support\Facades\DB::table('task_processes')
-            ->select(
-                'lead_measure_id',
-                \Illuminate\Support\Facades\DB::raw("DATE_FORMAT(tanggal_realisasi, '%M') as bulan"),
-                'nama_tugas',
-                'deskripsi',
-                'jumlah_realisasi',
-                'dokumen',
-                'tanggal_realisasi',
-                'status_tugas'
-            )
-            ->whereIn('lead_measure_id', $wig->lead_measures->pluck('id'))
-            ->orderBy(\Illuminate\Support\Facades\DB::raw("MONTH(tanggal_realisasi)"))
-            ->get()
-            ->groupBy(['lead_measure_id', 'bulan']);
-
-        $histories = $wig->wig_histories()->orderBy('tanggal')->get();
-        $monthlySums = [];
-        foreach ($histories as $h) {
-            $month = (int) \Carbon\Carbon::parse($h->tanggal)->format('n');
-            if (!isset($monthlySums[$month])) $monthlySums[$month] = 0;
-            $monthlySums[$month] += (float) $h->realisasi;
-        }
-
-        $chartWig = [];
-        $runningTotal = 0;
-        $maxMonth = !empty($monthlySums) ? max(array_keys($monthlySums)) : (int) date('n');
-
-        for ($m = 1; $m <= $maxMonth; $m++) {
-            $sumThisMonth = $monthlySums[$m] ?? 0;
-            $runningTotal += $sumThisMonth;
-            $chartWig[] = [
-                'bulan' => \Illuminate\Support\Carbon::create()->month($m)->locale('id')->translatedFormat('F'),
-                'progress' => (float) $runningTotal,
-                'realisasi_bulanan' => (float) $sumThisMonth,
-            ];
-        }
-
         return Inertia::render('Wig/WigShow', [
-            'wig' => $wig,
-            'boards' => $wig->lead_measures,
-            'score' => $score,
-            'data_lm' => $tasks,
-            'progressTerbaru' => $progressTerbaru,
-            'chartWig' => $chartWig,
-            'departement' => $wig->deptartement
+            'wig' => fn() => $wig->load([
+                'lead_measures',
+                'deptartement',
+                'user',
+                'wig_progresses'
+            ]),
+            'boards' => fn() => $wig->lead_measures,
+            'score' => fn() => (float) $wig->wig_histories()->sum('realisasi'),
+            'data_lm' => fn() => DB::table('task_processes')
+                ->select(
+                    'id',
+                    'lead_measure_id',
+                    DB::raw("DATE_FORMAT(tanggal_realisasi, '%M') as bulan"),
+                    'nama_tugas',
+                    'deskripsi',
+                    'jumlah_realisasi',
+                    'dokumen',
+                    'tanggal_realisasi',
+                    'status_tugas'
+                )
+                ->whereIn('lead_measure_id', $wig->lead_measures->pluck('id'))
+                ->orderBy(DB::raw("MONTH(tanggal_realisasi)"))
+                ->get()
+                ->groupBy(['lead_measure_id', 'bulan']),
+            'progressTerbaru' => fn() => $wig->wig_histories()
+                ->orderBy('tanggal', 'desc')
+                ->orderBy('created_at', 'desc')
+                ->take(5)
+                ->get(),
+            'chartWig' => fn() => $this->calculateChartWig($wig),
+            'departement' => fn() => $wig->deptartement
         ]);
     }
 
@@ -202,7 +200,16 @@ class WigController extends Controller
             'tanggal_mulai_wig' => 'required|date',
             'tanggal_berakhir_wig' => 'required|date',
             'departement_id' => 'required|exists:departements,id',
+            'bobot_kpi' => 'nullable|numeric|min:0|max:100',
+            'status_wig' => 'nullable'
         ]);
+
+        if (isset($validated['status_wig'])) {
+            $val = (string) $validated['status_wig'];
+            if ($val === 'Aktif' || $val === '1') $validated['status_wig'] = '1';
+            elseif ($val === 'Selesai' || $val === '2') $validated['status_wig'] = '2';
+            elseif ($val === 'Tidak Aktif' || $val === '3' || $val === '0') $validated['status_wig'] = '3';
+        }
 
         $wig->update($validated);
 
@@ -258,6 +265,11 @@ class WigController extends Controller
     public function wigChart($id)
     {
         $wig = Wig::findOrFail($id);
+        return response()->json(['chartWig' => $this->calculateChartWig($wig)]);
+    }
+
+    private function calculateChartWig(Wig $wig): array
+    {
         $histories = $wig->wig_histories()->orderBy('tanggal')->get();
         $monthlySums = [];
         foreach ($histories as $h) {
@@ -280,7 +292,7 @@ class WigController extends Controller
             ];
         }
 
-        return response()->json(['chartWig' => $chartWig]);
+        return $chartWig;
     }
 
 

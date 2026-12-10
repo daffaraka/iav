@@ -7,7 +7,11 @@ export default function WigHistoriesAll({ wig, histories, filters }) {
 
     const handleSearch = (e) => {
         e.preventDefault();
-        router.get(`/wig/${wig.id}/history`, { search }, { preserveState: true });
+        router.get(`/wig/${wig.id}/history`, { search }, {
+            preserveState: true,
+            preserveScroll: true,
+            only: ['histories', 'filters']
+        });
     };
 
     return (
@@ -110,6 +114,8 @@ export default function WigHistoriesAll({ wig, histories, filters }) {
                                         className={`px-3 py-1.5 text-sm rounded-lg transition-colors ${link.active ? 'bg-brand-600 text-white font-semibold' : link.url ? 'bg-white border border-surface-200 text-slate-600 hover:bg-surface-50 dark:bg-surface-800 dark:border-surface-700 dark:text-slate-300 dark:hover:bg-surface-700' : 'bg-surface-50 border border-surface-100 text-slate-400 cursor-not-allowed dark:bg-surface-900 dark:border-surface-800 dark:text-surface-600'}`}
                                         dangerouslySetInnerHTML={{ __html: link.label }}
                                         preserveScroll
+                                        preserveState
+                                        only={['histories']}
                                     />
                                 ))}
                             </div>

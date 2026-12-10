@@ -18,6 +18,7 @@ class Wig extends Model
         'from_x',
         'to_y',
         'status_wig',
+        'bobot_kpi',
         'departement_id',
         'user_id'
     ];
@@ -34,7 +35,12 @@ class Wig extends Model
 
     public function deptartement()
     {
-        return $this->belongsTo(Departement::class, 'department_id');
+        return $this->belongsTo(Departement::class, 'departement_id');
+    }
+
+    public function departement()
+    {
+        return $this->belongsTo(Departement::class, 'departement_id');
     }
 
     public function wig_progresses()

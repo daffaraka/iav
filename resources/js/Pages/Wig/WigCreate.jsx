@@ -90,7 +90,7 @@ export default function WigCreate({ departements = [], users = [] }) {
                                 >
                                     <option value="">Select Departemen</option>
                                     {departements.map(d => (
-                                        <option key={d.id} value={d.id}>{d.name}</option>
+                                        <option key={d.id} value={d.id}>{d.nama_dept || d.name}</option>
                                     ))}
                                 </select>
                             </div>

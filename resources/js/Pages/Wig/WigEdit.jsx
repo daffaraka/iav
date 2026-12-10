@@ -12,7 +12,7 @@ export default function WigEdit({ wig, departements = [], users = [] }) {
         tanggal_berakhir_wig: wig?.tanggal_berakhir_wig || '',
         departement_id: wig?.departement_id || '',
         bobot_kpi: wig?.bobot_kpi || '',
-        status_wig: wig?.status_wig || 'Aktif'
+        status_wig: wig?.status_wig !== undefined ? (String(wig.status_wig) === '0' ? '3' : String(wig.status_wig)) : '1'
     });
 
     const submit = (e) => {
@@ -91,7 +91,7 @@ export default function WigEdit({ wig, departements = [], users = [] }) {
                                 >
                                     <option value="">Select Departemen</option>
                                     {departements.map(d => (
-                                        <option key={d.id} value={d.id}>{d.name}</option>
+                                        <option key={d.id} value={d.id}>{d.nama_dept || d.name}</option>
                                     ))}
                                 </select>
                             </div>
@@ -115,9 +115,9 @@ export default function WigEdit({ wig, departements = [], users = [] }) {
                                     onChange={e => setData({...data, status_wig: e.target.value})}
                                     className="w-full rounded-xl border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-brand-500 focus:border-brand-500 transition-colors"
                                 >
-                                    <option value="Aktif">Aktif</option>
-                                    <option value="Selesai">Selesai</option>
-                                    <option value="Tidak Aktif">Tidak Aktif</option>
+                                    <option value="1">Aktif</option>
+                                    <option value="2">Selesai</option>
+                                    <option value="3">Tidak Aktif</option>
                                 </select>
                             </div>
                         </div>
