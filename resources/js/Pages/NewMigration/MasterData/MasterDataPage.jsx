@@ -15,7 +15,7 @@ export default function MasterDataPage({ weights = [], categories = [], labels =
 
     const submitLabel = (e) => {
         e.preventDefault();
-        post(route('kanban.master-label.store'), {
+        post('/kanban/master-label', {
             onSuccess: () => {
                 reset();
                 setShowLabelForm(false);

@@ -8,14 +8,17 @@ export default function BoardModal({
   editingBoard,
   kpis = [],
   kategoriPrograms = [],
+  departements = [],
   initialTargetKpiId = null,
+  initialBoardType = "kpi",
 }) {
   const { data, setData, post, put, processing, errors, reset, clearErrors } = useForm({
     title: "",
     description: "",
-    boardType: "kpi",
+    boardType: initialBoardType,
     kpi_id: initialTargetKpiId || "",
     kategori_program_id: "",
+    departement_id: "",
     start_date: "",
     target_date: "",
     prioritas: "",
@@ -34,32 +37,37 @@ export default function BoardModal({
           boardType: editingBoard.boardable_type === 'App\\Models\\NewMigration\\Project' ? "kpi" : "non-kpi",
           kpi_id: editingBoard.boardable_type === 'App\\Models\\NewMigration\\Project' ? editingBoard.boardable_id : "",
           kategori_program_id: editingBoard.kategori_program_id || "",
+          departement_id: editingBoard.departement_id || "",
           start_date: editingBoard.start_date ? editingBoard.start_date.substring(0, 10) : "",
           target_date: editingBoard.target_date ? editingBoard.target_date.substring(0, 10) : "",
           prioritas: editingBoard.prioritas || "",
-          bobot_board: editingBoard.bobot_board || "",
+          bobot_board: editingBoard.bobot_board ?? "",
           kondisi_aktual: editingBoard.kondisi_aktual || "",
           target_akhir_tahun: editingBoard.target_akhir_tahun || "",
           output_akhir: editingBoard.output_akhir || ""
         });
       } else {
         reset();
-        setData("kpi_id", initialTargetKpiId || "");
+        setData((prev) => ({
+          ...prev,
+          boardType: initialBoardType,
+          kpi_id: initialTargetKpiId || "",
+        }));
       }
       clearErrors();
     }
-  }, [isOpen, editingBoard, initialTargetKpiId]);
+  }, [isOpen, editingBoard, initialTargetKpiId, initialBoardType]);
 
   if (!isOpen) return null;
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (editingBoard) {
-      put(`/kanban/lead-measure/${editingBoard.id}`, {
+      put(`/kanban/board/${editingBoard.id}`, {
         onSuccess: () => onClose(),
       });
     } else {
-      post(`/kanban/lead-measure`, {
+      post('/kanban/board', {
         onSuccess: () => onClose(),
       });
     }
@@ -231,6 +239,7 @@ export default function BoardModal({
                     onChange={(e) => setData("bobot_board", e.target.value)}
                     className="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-100 focus:border-indigo-400"
                   />
+                  {errors.bobot_board && <p className="text-red-500 text-xs mt-1">{errors.bobot_board}</p>}
                 </div>
               )}
             </div>
