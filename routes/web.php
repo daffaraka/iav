@@ -125,7 +125,9 @@ Route::middleware('auth')->group(function () {
     Route::post('get-wig-by-id/{id}', [WigProgressController::class, 'getWigById'])->name('getWigId');
     Route::post('wig-chart/{id}', [WigController::class, 'wigChart'])->name('wig.chart');
     Route::post('get-lm-tasks/{id}', [LeadMeasureController::class, 'getLmTasks'])->name('getLmTasks');
-    Route::post('tasks.toggleStatus', [TaskProcessController::class, 'toggleStatus'])->name('tasks.toggleStatus');
+    Route::post('lead-measure/{lead_measure}/task', [TaskProcessController::class, 'storeByLeadMeasure'])->name('lead-measure.task.store');
+    Route::post('tasks/toggle-status', [TaskProcessController::class, 'toggleStatus'])->name('tasks.toggleStatus');
+    Route::post('tasks.toggleStatus', [TaskProcessController::class, 'toggleStatus']);
     Route::post('get-lm/{id}', [LeadMeasureController::class, 'getLm'])->name('getLm');
     Route::post('add-new-task/{id}', [DepartementController::class, 'addNewTask'])->name('addNewTask');
 

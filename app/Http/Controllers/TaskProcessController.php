@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\LeadMeasure;
 use App\Models\TaskProcess;
 use Illuminate\Http\Request;
 
@@ -29,6 +30,28 @@ class TaskProcessController extends Controller
     public function store(Request $request)
     {
         //
+    }
+
+    public function storeByLeadMeasure(Request $request, LeadMeasure $lead_measure)
+    {
+        $validated = $request->validate([
+            'nama_tugas' => 'required|string|max:255',
+            'deskripsi' => 'nullable|string',
+            'jumlah_realisasi' => 'nullable|numeric',
+            'tanggal_realisasi' => 'required|date',
+            'status_tugas' => 'nullable'
+        ]);
+
+        $task = new TaskProcess();
+        $task->lead_measure_id = $lead_measure->id;
+        $task->nama_tugas = $validated['nama_tugas'];
+        $task->deskripsi = $validated['deskripsi'] ?? null;
+        $task->jumlah_realisasi = $validated['jumlah_realisasi'] ?? 0;
+        $task->tanggal_realisasi = $validated['tanggal_realisasi'];
+        $task->status_tugas = isset($validated['status_tugas']) ? (string) $validated['status_tugas'] : '0';
+        $task->save();
+
+        return redirect()->back()->with('success', 'Task baru berhasil ditambahkan');
     }
 
     /**
@@ -65,9 +88,19 @@ class TaskProcessController extends Controller
 
     public function toggleStatus(Request $request)
     {
-        $taskProcess = TaskProcess::find($request->id);
-        $taskProcess->status = $request->status;
+        $request->validate([
+            'id' => 'required|exists:task_processes,id',
+            'status_tugas' => 'required'
+        ]);
+
+        $taskProcess = TaskProcess::findOrFail($request->id);
+        $taskProcess->status_tugas = (string) $request->status_tugas;
         $taskProcess->save();
-        return response()->json(['message' => 'Status berhasil diubah']);
+
+        if ($request->wantsJson()) {
+            return response()->json(['status' => 'success', 'message' => 'Status berhasil diubah']);
+        }
+
+        return redirect()->back()->with('success', 'Status berhasil diubah');
     }
 }

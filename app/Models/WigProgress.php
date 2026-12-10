@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class WigProgress extends Model
 {
+    protected $table = 'wig_progress';
+
     protected $fillable = [
         'wig_id',
         'progress_wig',

@@ -36,35 +36,38 @@ export default function ViewTasksModal({
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-surface-100 dark:divide-surface-700">
-                                {viewTasksData.map(task => (
-                                    <tr key={task.id} className={`transition-colors ${task.status_tugas === 1 ? 'bg-green-50/50 dark:bg-green-900/10' : 'hover:bg-surface-50 dark:hover:bg-surface-800/50'}`}>
-                                        <td className="px-6 py-4 text-center">
-                                            <input
-                                                type="checkbox"
-                                                checked={task.status_tugas === 1}
-                                                onChange={() => toggleTaskStatus(task.id, task.status_tugas)}
-                                                className="rounded border-surface-300 text-green-500 focus:ring-green-500 w-5 h-5 cursor-pointer"
-                                            />
-                                        </td>
-                                        <td className="px-6 py-4 font-medium text-slate-800 dark:text-slate-200">
-                                            {task.nama_tugas}
-                                        </td>
-                                        <td className="px-6 py-4 text-center">
-                                            {task.status_tugas === 1 ? (
-                                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400 border border-green-200 dark:border-green-800/50">
-                                                    Selesai
-                                                </span>
-                                            ) : (
-                                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400 border border-amber-200 dark:border-amber-800/50">
-                                                    Belum
-                                                </span>
-                                            )}
-                                        </td>
-                                        <td className="px-6 py-4 text-right text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                                            {task.tanggal_realisasi}
-                                        </td>
-                                    </tr>
-                                ))}
+                                {viewTasksData.map(task => {
+                                    const isDone = String(task.status_tugas) === '1';
+                                    return (
+                                        <tr key={task.id} className={`transition-colors duration-150 ${isDone ? 'bg-emerald-50/50 dark:bg-emerald-950/20' : 'hover:bg-surface-50 dark:hover:bg-surface-800/50'}`}>
+                                            <td className="px-6 py-4 text-center">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={isDone}
+                                                    onChange={() => toggleTaskStatus(task.id, task.status_tugas)}
+                                                    className="rounded border-surface-300 text-emerald-600 focus:ring-emerald-500 w-5 h-5 cursor-pointer transition-transform active:scale-90"
+                                                />
+                                            </td>
+                                            <td className={`px-6 py-4 font-medium transition-colors ${isDone ? 'text-slate-500 dark:text-slate-400 line-through' : 'text-slate-800 dark:text-slate-200'}`}>
+                                                {task.nama_tugas}
+                                            </td>
+                                            <td className="px-6 py-4 text-center">
+                                                {isDone ? (
+                                                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/50">
+                                                        Selesai
+                                                    </span>
+                                                ) : (
+                                                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400 border border-amber-200 dark:border-amber-800/50">
+                                                        Belum
+                                                    </span>
+                                                )}
+                                            </td>
+                                            <td className="px-6 py-4 text-right text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                                                {task.tanggal_realisasi}
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
                             </tbody>
                         </table>
                     ) : (

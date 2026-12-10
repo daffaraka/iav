@@ -127,6 +127,7 @@ class DepartementController extends Controller
         // dd($progressTerbaru);
         $tasks = DB::table('task_processes')
             ->select(
+                'id',
                 'lead_measure_id',
                 DB::raw("DATE_FORMAT(tanggal_realisasi, '%M') as bulan"),
                 'nama_tugas',

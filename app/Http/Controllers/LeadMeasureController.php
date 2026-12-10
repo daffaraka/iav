@@ -39,33 +39,34 @@ class LeadMeasureController extends Controller
 
     public function store(Request $request, Wig $wig)
     {
-        $request->validate([
+        $validated = $request->validate([
             'judul_lead' => 'required|string|max:255',
             'deskripsi_lead' => 'required|string',
             'target' => 'required|numeric|min:0',
             'bobot_persentase' => 'required|numeric|min:0|max:100',
             'frekuensi' => 'required|string',
             'satuan' => 'required|string|max:50',
-            'status' => 'required|in:active,inactive',
+            'status' => 'required',
             'tanggal_mulai' => 'required|date',
-            'tanggal_selesai' => 'required|date|after:tanggal_mulai'
+            'tanggal_selesai' => 'required|date|after_or_equal:tanggal_mulai'
         ]);
 
-
+        $status = ($request->status === 'active' || $request->status === '1' || $request->status === 1) ? 1 : 0;
 
         LeadMeasure::create([
             'wig_id' => $wig->id,
-            'judul_lead' => $request->judul_lead,
-            'deskripsi_lead' => $request->deskripsi_lead,
-            'target' => $request->target,
-            'bobot_persentase' => $request->bobot_persentase,
-            'frekuensi' => $request->frekuensi,
-            'satuan' => $request->satuan,
-            // 'status' => $request->status,
-            'tanggal_mulai' => $request->tanggal_mulai,
-            'tanggal_selesai' => $request->tanggal_selesai
+            'judul_lead' => $validated['judul_lead'],
+            'deskripsi_lead' => $validated['deskripsi_lead'],
+            'target' => $validated['target'],
+            'bobot_persentase' => $validated['bobot_persentase'],
+            'frekuensi' => $validated['frekuensi'],
+            'satuan' => $validated['satuan'],
+            'status' => $status,
+            'tanggal_mulai' => $validated['tanggal_mulai'],
+            'tanggal_selesai' => $validated['tanggal_selesai']
         ]);
-        return redirect()->route('dept.show.wig', [$wig->departement_id, $wig])->with('success', 'Lead Measure berhasil ditambahkan');
+
+        return redirect()->route('wig.show', $wig->id)->with('success', 'Lead Measure berhasil ditambahkan');
     }
 
     /**
