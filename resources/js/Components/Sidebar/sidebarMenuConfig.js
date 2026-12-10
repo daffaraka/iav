@@ -1,0 +1,315 @@
+export const SIDEBAR_MENU_GROUPS = [
+    {
+        id: 'master',
+        label: 'Master',
+        icon: 'ph-duotone ph-squares-four',
+        dotClass: 'bg-brand-500',
+        hoverIconClass: 'group-hover:text-brand-400',
+        items: [
+            {
+                id: 'master-dashboard',
+                label: 'Dashboard',
+                title: 'Dashboard Utama',
+                href: '/dashboard',
+                icon: 'ph-duotone ph-squares-four',
+                exact: true,
+            },
+            {
+                id: 'master-departement',
+                label: 'Departemen',
+                title: 'Departemen',
+                href: '/departement',
+                icon: 'ph-duotone ph-buildings',
+            },
+            {
+                id: 'master-user',
+                label: 'Manajemen User',
+                title: 'Manajemen User',
+                href: '/user',
+                icon: 'ph-duotone ph-users',
+            },
+            {
+                id: 'master-role',
+                label: 'Manajemen Roles',
+                title: 'Manajemen Roles',
+                href: '/role',
+                icon: 'ph-duotone ph-shield-check',
+            },
+            {
+                id: 'master-avicenna-way',
+                label: 'Avicenna Way',
+                title: 'Avicenna Way',
+                href: '/avicenna-way',
+                icon: 'ph-duotone ph-star',
+            },
+        ],
+    },
+    {
+        id: 'aqr',
+        label: 'AQR (Helpdesk)',
+        icon: 'ph-duotone ph-headset',
+        dotClass: 'bg-blue-500',
+        hoverIconClass: 'group-hover:text-blue-400',
+        items: [
+            {
+                id: 'aqr-dashboard',
+                label: 'Dashboard AQR',
+                title: 'Dashboard AQR',
+                href: '/dashboard/aqr',
+                icon: 'ph-duotone ph-chart-pie-slice',
+                exact: true,
+                activePrefixes: ['/dashboard/aqr/analytics'],
+            },
+            {
+                id: 'aqr-tiket',
+                label: 'Data Tiket',
+                title: 'Data Tiket',
+                href: '/dashboard/aqr/tiket',
+                icon: 'ph-duotone ph-ticket',
+            },
+            {
+                id: 'aqr-tiket-karyawan',
+                label: 'Tiket Karyawan',
+                title: 'Tiket Karyawan',
+                href: '/dashboard/aqr/tiket-karyawan',
+                icon: 'ph-duotone ph-briefcase',
+            },
+            {
+                id: 'aqr-option',
+                label: 'Opsi AQR',
+                title: 'Opsi AQR',
+                href: '/aqr-option',
+                icon: 'ph-duotone ph-sliders',
+                roles: ['super-admin', 'humas', 'direktur', 'koordinator'],
+                activePrefixes: ['/dashboard/aqr/aqr-option'],
+            },
+            {
+                id: 'aqr-featured-question',
+                label: 'Featured Question',
+                title: 'Featured Question',
+                href: '/featured-question',
+                icon: 'ph-duotone ph-question',
+            },
+            {
+                id: 'aqr-urgency-demo',
+                label: 'Demo Urgensi AQR',
+                title: 'Demo Urgensi AQR',
+                href: '/dashboard/aqr/urgency-demo',
+                icon: 'ph-duotone ph-pulse',
+            },
+        ],
+    },
+    {
+        id: 'sekolah',
+        label: 'Sekolah',
+        icon: 'ph-duotone ph-graduation-cap',
+        dotClass: 'bg-amber-500',
+        hoverIconClass: 'group-hover:text-amber-400',
+        roles: ['super-admin'],
+        items: [
+            {
+                id: 'sekolah-master',
+                label: 'Master Sekolah',
+                title: 'Master Sekolah',
+                href: '/sekolah',
+                icon: 'ph-duotone ph-graduation-cap',
+            },
+            {
+                id: 'sekolah-master-ptn',
+                label: 'Master PTN/PTS',
+                title: 'Master PTN/PTS',
+                href: '/master-ptn',
+                icon: 'ph-duotone ph-bank',
+            },
+            {
+                id: 'sekolah-persebaran-ptn',
+                label: 'Persebaran PTN/PTS',
+                title: 'Persebaran PTN/PTS',
+                href: '/persebaran-ptn',
+                icon: 'ph-duotone ph-map-pin',
+            },
+            {
+                id: 'sekolah-prestasi-siswa',
+                label: 'Prestasi Siswa',
+                title: 'Prestasi Siswa',
+                href: '/prestasi-siswa',
+                icon: 'ph-duotone ph-medal',
+            },
+            {
+                id: 'sekolah-prestasi-guru',
+                label: 'Prestasi Guru',
+                title: 'Prestasi Guru',
+                href: '/prestasi-guru',
+                icon: 'ph-duotone ph-certificate',
+            },
+            {
+                id: 'sekolah-siswa',
+                label: 'Data Siswa',
+                title: 'Data Siswa',
+                href: '/siswa',
+                icon: 'ph-duotone ph-student',
+                excludePrefixes: ['/siswa/sql-generator'],
+            },
+            {
+                id: 'sekolah-sql-generator',
+                label: 'Generator SQL Siswa',
+                title: 'Generator SQL Siswa',
+                href: '/siswa/sql-generator',
+                icon: 'ph-duotone ph-database',
+            },
+            {
+                id: 'sekolah-master-guru',
+                label: 'Master Guru',
+                title: 'Master Guru',
+                href: '/master-guru',
+                icon: 'ph-duotone ph-chalkboard-teacher',
+            },
+            {
+                id: 'sekolah-master-kelas',
+                label: 'Master Kelas',
+                title: 'Master Kelas',
+                href: '/master-kelas',
+                icon: 'ph-duotone ph-blackboard',
+            },
+            {
+                id: 'sekolah-penjemputan',
+                label: 'Penjemputan Siswa',
+                title: 'Penjemputan Siswa',
+                href: '/penjemputan-harian',
+                icon: 'ph-duotone ph-car-profile',
+                activePrefixes: ['/penjemputan-harian-kelas'],
+            },
+            {
+                id: 'sekolah-scan-qr',
+                label: 'Scan QR Kedatangan',
+                title: 'Scan QR Kedatangan',
+                href: '/scan-qr',
+                icon: 'ph-duotone ph-qr-code',
+            },
+        ],
+    },
+    {
+        id: 'timeline-project',
+        label: 'TimeLine Project',
+        icon: 'ph-duotone ph-kanban',
+        dotClass: 'bg-teal-500',
+        hoverIconClass: 'group-hover:text-teal-400',
+        roles: ['super-admin'],
+        items: [
+            {
+                id: 'timeline-main',
+                label: 'Main Project',
+                title: 'Main Project',
+                href: '/timeline-project',
+                icon: 'ph-duotone ph-target',
+            },
+            {
+                id: 'timeline-board',
+                label: 'Board',
+                title: 'Board',
+                href: '/kanban/my-jobs',
+                icon: 'ph-duotone ph-kanban',
+                activePrefixes: ['/kanban/board'],
+            },
+            {
+                id: 'timeline-todo',
+                label: 'To Do',
+                title: 'To Do',
+                href: '/kanban/my-jobs',
+                icon: 'ph-duotone ph-check-square-offset',
+            },
+            {
+                id: 'timeline-calendar',
+                label: 'Calendar',
+                title: 'Calendar',
+                href: '/kanban/calendar',
+                icon: 'ph-duotone ph-calendar-blank',
+            },
+        ],
+    },
+    {
+        id: 'sdm',
+        label: 'SDM',
+        icon: 'ph-duotone ph-users-three',
+        dotClass: 'bg-rose-500',
+        hoverIconClass: 'group-hover:text-rose-400',
+        roles: ['super-admin'],
+        items: [
+            {
+                id: 'sdm-wig',
+                label: 'WIG',
+                title: 'WIG',
+                href: '/wig',
+                icon: 'ph-duotone ph-target',
+            },
+            {
+                id: 'sdm-lead-measure',
+                label: 'Lead Measure',
+                title: 'Lead Measure',
+                href: '#',
+                icon: 'ph-duotone ph-chart-line-up',
+                isAnchor: true,
+            },
+        ],
+    },
+];
+
+/**
+ * Normalize an Inertia URL to its clean pathname without query or hash.
+ */
+export function normalizePath(url) {
+    const rawPath = (url || '/').split('?')[0].split('#')[0];
+    if (rawPath.length > 1) {
+        return rawPath.replace(/\/+$/, '');
+    }
+    return rawPath;
+}
+
+function matchesPrefix(currentPath, prefix) {
+    const normalized = normalizePath(prefix);
+    return currentPath === normalized || currentPath.startsWith(`${normalized}/`);
+}
+
+/**
+ * Determine whether a sidebar item is active for the given normalized path.
+ */
+export function isMenuItemActive(item, currentPath) {
+    if (!item.href || item.href === '#') {
+        return false;
+    }
+
+    if (item.excludePrefixes?.some((prefix) => matchesPrefix(currentPath, prefix))) {
+        return false;
+    }
+
+    if (item.activePrefixes?.some((prefix) => matchesPrefix(currentPath, prefix))) {
+        return true;
+    }
+
+    const targetPath = normalizePath(item.href);
+    if (item.exact) {
+        return currentPath === targetPath;
+    }
+
+    return matchesPrefix(currentPath, targetPath);
+}
+
+function hasAnyUserRole(requiredRoles, userRoles) {
+    if (!requiredRoles || requiredRoles.length === 0) {
+        return true;
+    }
+    return requiredRoles.some((role) => userRoles.includes(role));
+}
+
+/**
+ * Filter menu groups and their items according to the authenticated user's roles.
+ */
+export function filterVisibleMenuGroups(userRoles) {
+    return SIDEBAR_MENU_GROUPS
+        .filter((group) => hasAnyUserRole(group.roles, userRoles))
+        .map((group) => ({
+            ...group,
+            items: group.items.filter((item) => hasAnyUserRole(item.roles, userRoles)),
+        }))
+        .filter((group) => group.items.length > 0);
+}
