@@ -11,6 +11,7 @@ export default function SidebarMenuGroup({
     currentPath,
     isOpen,
     isSidebarOpen,
+    isDev = false,
     onToggle,
     onNavigate,
 }) {
@@ -30,8 +31,12 @@ export default function SidebarMenuGroup({
                         hasActiveItem
                             ? 'bg-brand-600/20 text-brand-300 ring-1 ring-brand-500/40'
                             : isOpen
-                                ? 'bg-surface-800 text-white'
-                                : 'text-slate-300 hover:bg-surface-800 hover:text-white'
+                                ? isDev
+                                    ? 'bg-indigo-800 text-white'
+                                    : 'bg-surface-800 text-white'
+                                : isDev
+                                    ? 'text-indigo-100 hover:bg-indigo-800/80 hover:text-white'
+                                    : 'text-slate-300 hover:bg-surface-800 hover:text-white'
                     )}
                 >
                     <i className={clsx(group.icon, 'text-xl')}></i>
@@ -40,7 +45,9 @@ export default function SidebarMenuGroup({
                             'absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-md text-[10px] font-bold flex items-center justify-center tabular-nums shadow-sm',
                             hasActiveItem
                                 ? 'bg-brand-600 text-white'
-                                : 'bg-surface-800 text-slate-200 border border-slate-700'
+                                : isDev
+                                    ? 'bg-indigo-950 text-indigo-100 border border-indigo-700'
+                                    : 'bg-surface-800 text-slate-200 border border-slate-700'
                         )}
                     >
                         {itemCount}
@@ -63,6 +70,7 @@ export default function SidebarMenuGroup({
                                 item={item}
                                 isActive={isMenuItemActive(item, currentPath)}
                                 isSidebarOpen={false}
+                                isDev={isDev}
                                 hoverIconClass={group.hoverIconClass}
                                 tabIndex={isOpen ? 0 : -1}
                                 onNavigate={onNavigate}
@@ -83,10 +91,16 @@ export default function SidebarMenuGroup({
                 className={clsx(
                     'w-full flex items-center justify-between px-3 py-2.5 rounded-lg transition-all group',
                     hasActiveItem
-                        ? 'bg-surface-800/90 text-white'
+                        ? isDev
+                            ? 'bg-indigo-800 text-white'
+                            : 'bg-surface-800/90 text-white'
                         : isOpen
-                            ? 'bg-surface-800/60 text-slate-200'
-                            : 'text-slate-400 hover:bg-surface-800/60 hover:text-white'
+                            ? isDev
+                                ? 'bg-indigo-800/70 text-indigo-50'
+                                : 'bg-surface-800/60 text-slate-200'
+                            : isDev
+                                ? 'text-indigo-200 hover:bg-indigo-800/60 hover:text-white'
+                                : 'text-slate-400 hover:bg-surface-800/60 hover:text-white'
                 )}
             >
                 <span className="flex items-center gap-2.5 min-w-0">
@@ -102,7 +116,9 @@ export default function SidebarMenuGroup({
                             'px-1.5 py-0.5 rounded-md text-[10px] font-bold tabular-nums leading-none',
                             hasActiveItem
                                 ? 'bg-brand-600 text-white'
-                                : 'bg-surface-800 text-slate-300 group-hover:text-white'
+                                : isDev
+                                    ? 'bg-indigo-950/90 text-indigo-200 group-hover:text-white'
+                                    : 'bg-surface-800 text-slate-300 group-hover:text-white'
                         )}
                     >
                         {itemCount}
@@ -132,6 +148,7 @@ export default function SidebarMenuGroup({
                             item={item}
                             isActive={isMenuItemActive(item, currentPath)}
                             isSidebarOpen={true}
+                            isDev={isDev}
                             hoverIconClass={group.hoverIconClass}
                             tabIndex={isOpen ? 0 : -1}
                             onNavigate={onNavigate}

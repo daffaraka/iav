@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from "react";
 import { usePage } from "@inertiajs/react";
+import clsx from "clsx";
 import SidebarMenuGroup from "./Sidebar/SidebarMenuGroup";
 import {
     filterVisibleMenuGroups,
     normalizePath,
 } from "./Sidebar/sidebarMenuConfig";
+import { isDevEnvironment } from "../utils/env";
 
 // Keep user-toggled menu state across Inertia page transitions while starting closed on fresh loads.
 let persistedOpenGroups = {};
@@ -12,6 +14,7 @@ let persistedOpenGroups = {};
 export default function Sidebar({ isSidebarOpen, isMobile, setIsSidebarOpen }) {
     const { url, props } = usePage();
     const { auth } = props;
+    const isDev = isDevEnvironment(props);
 
     const userRoles = useMemo(
         () => auth?.user?.roles?.map((role) => role.name) || [],
@@ -103,12 +106,21 @@ export default function Sidebar({ isSidebarOpen, isMobile, setIsSidebarOpen }) {
             <aside
                 onMouseOver={handleMouseOver}
                 onMouseOut={handleMouseOut}
-                className={`fixed inset-y-0 left-0 z-50 bg-surface-900 border-r border-surface-800 flex flex-col h-full shadow-lg transform transition-all duration-300 ${sidebarWidth} ${sidebarTranslate}`}
+                className={clsx(
+                    "fixed inset-y-0 left-0 z-50 flex flex-col h-full shadow-lg transform transition-all duration-300",
+                    isDev
+                        ? "bg-indigo-900 border-r-2 border-indigo-500"
+                        : "bg-surface-900 border-r border-surface-800",
+                    sidebarWidth,
+                    sidebarTranslate
+                )}
             >
                 <div
-                    className={`h-16 flex items-center border-b border-surface-800 ${
+                    className={clsx(
+                        "h-16 flex items-center border-b",
+                        isDev ? "border-indigo-800" : "border-surface-800",
                         isSidebarOpen ? "px-6 justify-between" : "px-0 justify-center"
-                    }`}
+                    )}
                 >
                     <div className="flex items-center">
                         <div
@@ -121,8 +133,13 @@ export default function Sidebar({ isSidebarOpen, isMobile, setIsSidebarOpen }) {
 
                         {isSidebarOpen && (
                             <div className="flex flex-col overflow-hidden whitespace-nowrap">
-                                <span className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider mb-[-2px]">
-                                    Internal
+                                <span
+                                    className={clsx(
+                                        "text-[10px] font-semibold uppercase tracking-wider mb-[-2px]",
+                                        isDev ? "text-indigo-200" : "text-slate-400"
+                                    )}
+                                >
+                                    {isDev ? "Internal • Dev" : "Internal"}
                                 </span>
                                 <span className="font-bold text-white leading-tight">
                                     Avicenna
@@ -150,13 +167,19 @@ export default function Sidebar({ isSidebarOpen, isMobile, setIsSidebarOpen }) {
                     {visibleGroups.map((group, index) => (
                         <React.Fragment key={group.id}>
                             {index > 0 && (
-                                <div className="border-t border-surface-800 my-2.5 mx-4"></div>
+                                <div
+                                    className={clsx(
+                                        "border-t my-2.5 mx-4",
+                                        isDev ? "border-indigo-800" : "border-surface-800"
+                                    )}
+                                ></div>
                             )}
                             <SidebarMenuGroup
                                 group={group}
                                 currentPath={currentPath}
                                 isOpen={Boolean(openGroups[group.id])}
                                 isSidebarOpen={isSidebarOpen}
+                                isDev={isDev}
                                 onToggle={toggleGroup}
                                 onNavigate={handleNavigate}
                             />
@@ -167,11 +190,21 @@ export default function Sidebar({ isSidebarOpen, isMobile, setIsSidebarOpen }) {
 
             {hoveredMenu && !isSidebarOpen && !isMobile && (
                 <div
-                    className="fixed z-[100] bg-surface-800 text-white px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap shadow-xl border border-slate-700 pointer-events-none transform -translate-y-1/2"
+                    className={clsx(
+                        "fixed z-[100] text-white px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap shadow-xl border pointer-events-none transform -translate-y-1/2",
+                        isDev
+                            ? "bg-indigo-950 border-indigo-700"
+                            : "bg-surface-800 border-slate-700"
+                    )}
                     style={{ top: hoverPos.top, left: hoverPos.left }}
                 >
                     {hoveredMenu}
-                    <div className="absolute top-1/2 -left-[5px] transform -translate-y-1/2 border-[5px] border-transparent border-r-surface-800"></div>
+                    <div
+                        className={clsx(
+                            "absolute top-1/2 -left-[5px] transform -translate-y-1/2 border-[5px] border-transparent",
+                            isDev ? "border-r-indigo-950" : "border-r-surface-800"
+                        )}
+                    ></div>
                 </div>
             )}
         </>

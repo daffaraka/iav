@@ -1,10 +1,14 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link, usePage } from '@inertiajs/react';
+import clsx from 'clsx';
 import { useTheme } from '../Contexts/ThemeContext';
+import { isDevEnvironment } from '../utils/env';
 
 export default function Topbar({ isSidebarOpen, setIsSidebarOpen }) {
     const { isDarkMode, setIsDarkMode } = useTheme();
-    const { auth } = usePage().props;
+    const { props } = usePage();
+    const { auth } = props;
+    const isDev = isDevEnvironment(props);
     const user = auth?.user;
     
     const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -28,19 +32,37 @@ export default function Topbar({ isSidebarOpen, setIsSidebarOpen }) {
     };
 
     return (
-        <header className="h-16 bg-white dark:bg-surface-800 border-b border-slate-200 dark:border-surface-700 flex items-center justify-between px-4 lg:px-8 shadow-md z-30 transition-colors duration-300 relative">
+        <header
+            className={clsx(
+                'h-16 flex items-center justify-between px-4 lg:px-8 shadow-md z-30 transition-colors duration-300 relative',
+                isDev
+                    ? 'bg-indigo-100/90 dark:bg-indigo-950 border-b-2 border-indigo-500 dark:border-indigo-400'
+                    : 'bg-white dark:bg-surface-800 border-b border-slate-200 dark:border-surface-700'
+            )}
+        >
             <div className="flex items-center gap-4">
                 {/* Toggle Sidebar Button */}
                 <button 
                     onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-                    className={`p-2.5 transition-all duration-200 rounded-xl flex items-center justify-center ${
-                        isSidebarOpen 
-                        ? 'bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 hover:bg-brand-100 dark:hover:bg-brand-500/20' 
-                        : 'bg-surface-100 text-slate-600 dark:bg-surface-700 dark:text-slate-300 hover:bg-surface-200 dark:hover:bg-surface-600'
-                    }`}
+                    className={clsx(
+                        'p-2.5 transition-all duration-200 rounded-xl flex items-center justify-center',
+                        isSidebarOpen
+                            ? isDev
+                                ? 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm'
+                                : 'bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 hover:bg-brand-100 dark:hover:bg-brand-500/20'
+                            : isDev
+                                ? 'bg-white/80 text-indigo-700 dark:bg-indigo-900 dark:text-indigo-200 hover:bg-white'
+                                : 'bg-surface-100 text-slate-600 dark:bg-surface-700 dark:text-slate-300 hover:bg-surface-200 dark:hover:bg-surface-600'
+                    )}
                 >
                     <i className={`ph ph-list text-xl`}></i>
                 </button>
+
+                {isDev && (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold tracking-wider uppercase bg-indigo-600 text-white shadow-sm">
+                        DEV
+                    </span>
+                )}
 
                 <div className="hidden md:block relative group ml-2">
                     <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
@@ -48,7 +70,12 @@ export default function Topbar({ isSidebarOpen, setIsSidebarOpen }) {
                     </div>
                     <input 
                         type="text" 
-                        className="block w-72 pl-10 pr-3 py-2 border-none bg-surface-100/70 dark:bg-surface-900/50 rounded-xl text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:bg-white dark:focus:bg-surface-900 transition-all text-slate-700 dark:text-slate-200" 
+                        className={clsx(
+                            'block w-72 pl-10 pr-3 py-2 border-none rounded-xl text-sm placeholder-slate-400 focus:outline-none focus:ring-2 transition-all text-slate-700 dark:text-slate-200',
+                            isDev
+                                ? 'bg-white/90 dark:bg-indigo-900/70 focus:bg-white dark:focus:bg-indigo-900 focus:ring-indigo-500/50 ring-1 ring-indigo-300 dark:ring-indigo-700'
+                                : 'bg-surface-100/70 dark:bg-surface-900/50 focus:bg-white dark:focus:bg-surface-900 focus:ring-brand-500/50'
+                        )}
                         placeholder="Cari apapun (Ctrl+K)..." 
                     />
                 </div>
@@ -58,7 +85,12 @@ export default function Topbar({ isSidebarOpen, setIsSidebarOpen }) {
                 {/* Dark Mode Toggle */}
                 <button 
                     onClick={() => setIsDarkMode(!isDarkMode)}
-                    className="p-2.5 text-slate-500 hover:text-brand-600 dark:text-slate-400 dark:hover:text-brand-400 transition-colors rounded-xl hover:bg-surface-100 dark:hover:bg-surface-700 bg-surface-50 dark:bg-surface-800 border border-surface-200 dark:border-surface-600"
+                    className={clsx(
+                        'p-2.5 text-slate-500 hover:text-brand-600 dark:text-slate-400 dark:hover:text-brand-400 transition-colors rounded-xl border',
+                        isDev
+                            ? 'bg-white/80 dark:bg-indigo-900/70 hover:bg-white dark:hover:bg-indigo-900 border-indigo-300 dark:border-indigo-700'
+                            : 'bg-surface-50 dark:bg-surface-800 hover:bg-surface-100 dark:hover:bg-surface-700 border-surface-200 dark:border-surface-600'
+                    )}
                 >
                     <i className={`ph ${isDarkMode ? 'ph-sun' : 'ph-moon'} text-xl`}></i>
                 </button>
@@ -69,7 +101,15 @@ export default function Topbar({ isSidebarOpen, setIsSidebarOpen }) {
                 </button>
                 
                 {/* User Profile Mini with Dropdown */}
-                <div className="relative ml-2 pl-4 border-l border-surface-200 dark:border-surface-700" ref={profileRef}>
+                <div
+                    className={clsx(
+                        'relative ml-2 pl-4 border-l',
+                        isDev
+                            ? 'border-indigo-300 dark:border-indigo-700'
+                            : 'border-surface-200 dark:border-surface-700'
+                    )}
+                    ref={profileRef}
+                >
                     <div 
                         className="flex items-center gap-3 cursor-pointer group"
                         onClick={() => setIsProfileOpen(!isProfileOpen)}

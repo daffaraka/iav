@@ -9,6 +9,7 @@ export default function SidebarMenuItem({
     item,
     isActive,
     isSidebarOpen,
+    isDev = false,
     hoverIconClass,
     tabIndex = 0,
     onNavigate,
@@ -17,7 +18,9 @@ export default function SidebarMenuItem({
         'flex items-center py-2.5 group transition-all rounded-lg',
         isActive
             ? 'bg-brand-600 text-white font-semibold shadow-sm'
-            : 'text-slate-300 hover:bg-surface-800 hover:text-white font-medium',
+            : isDev
+                ? 'text-indigo-100 hover:bg-indigo-800/80 hover:text-white font-medium'
+                : 'text-slate-300 hover:bg-surface-800 hover:text-white font-medium',
         isSidebarOpen ? 'px-3' : 'justify-center w-12 h-12 mx-auto'
     );
 
