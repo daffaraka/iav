@@ -11,27 +11,30 @@ export function useToast() {
 export function ToastProvider({ children }) {
     const [toasts, setToasts] = useState([]);
 
-    const showToast = useCallback((type, message, duration = 4000) => {
+    const pushToast = useCallback((entry) => {
         const id = Date.now() + Math.random();
-        setToasts(prev => {
-            const updated = [...prev, { id, type, message, duration }];
-            // Max 3 toasts
+        setToasts((prev) => {
+            const updated = [...prev, { id, ...entry }];
             return updated.length > 3 ? updated.slice(-3) : updated;
         });
-
-        setTimeout(() => {
-            setToasts(prev => prev.filter(t => t.id !== id));
-        }, duration);
 
         return id;
     }, []);
 
+    const showToast = useCallback((type, message, duration = 4000) => {
+        return pushToast({ kind: 'basic', type, message, duration });
+    }, [pushToast]);
+
+    const showNotificationToast = useCallback((notification, duration = 8000) => {
+        return pushToast({ kind: 'notification', notification, duration });
+    }, [pushToast]);
+
     const removeToast = useCallback((id) => {
-        setToasts(prev => prev.filter(t => t.id !== id));
+        setToasts((prev) => prev.filter((t) => t.id !== id));
     }, []);
 
     return (
-        <ToastContext.Provider value={{ showToast, removeToast, toasts }}>
+        <ToastContext.Provider value={{ showToast, showNotificationToast, removeToast, toasts }}>
             {children}
         </ToastContext.Provider>
     );

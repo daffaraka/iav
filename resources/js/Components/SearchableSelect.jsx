@@ -20,11 +20,11 @@ export default function SearchableSelect({ options, value, onChange, placeholder
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, [wrapperRef]);
 
-    const filteredOptions = query === '' 
-        ? options 
-        : options.filter(option => 
+    const filteredOptions = query === ''
+        ? options
+        : options.filter(option =>
             option.label.toLowerCase().includes(query.toLowerCase())
-          );
+        );
 
     return (
         <div className={`relative ${className}`} ref={wrapperRef}>

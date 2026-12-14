@@ -10,14 +10,14 @@ const SENDER_ROLES = [
         accentClass: 'hover:border-blue-500/70 dark:hover:border-blue-400/70',
         badgeClass: 'bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300',
     },
-    {
-        pengirim: 'Karyawan',
-        title: 'Guru & Karyawan',
-        subtitle: 'Guru dan staf internal Avicenna (validasi Kode Karyawan / NIP).',
-        badge: 'Internal',
-        accentClass: 'hover:border-cyan-500/70 dark:hover:border-cyan-400/70',
-        badgeClass: 'bg-cyan-50 text-cyan-700 dark:bg-cyan-500/10 dark:text-cyan-300',
-    },
+    // {
+    //     pengirim: 'Karyawan',
+    //     title: 'Guru & Karyawan',
+    //     subtitle: 'Guru dan staf internal Avicenna (validasi Kode Karyawan / NIP).',
+    //     badge: 'Internal',
+    //     accentClass: 'hover:border-cyan-500/70 dark:hover:border-cyan-400/70',
+    //     badgeClass: 'bg-cyan-50 text-cyan-700 dark:bg-cyan-500/10 dark:text-cyan-300',
+    // },
     {
         pengirim: 'Masyarakat Umum',
         title: 'Masyarakat Umum',

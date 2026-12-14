@@ -15,17 +15,17 @@ const LOKASI_SEKOLAH = [
 ];
 
 export default function WargaSekolahForm({ options = [] }) {
-    const [nisnInput, setNisnInput] = useState('');
+    const [nisInput, setNisInput] = useState('');
     const [verifiedSiswa, setVerifiedSiswa] = useState(null);
     const [checking, setChecking] = useState(false);
-    const [nisnError, setNisnError] = useState('');
+    const [nisError, setNisError] = useState('');
     const [fileError, setFileError] = useState('');
     const [previewUrl, setPreviewUrl] = useState(null);
     const fileInputRef = useRef(null);
 
     const { data, setData, post, processing, errors } = useForm({
         pengirim: 'Warga Sekolah',
-        nisn: '',
+        nis: '',
         nama: '',
         nama_orangtua: '',
         email: '',
@@ -42,30 +42,30 @@ export default function WargaSekolahForm({ options = [] }) {
         [options]
     );
 
-    const handleVerifyNisn = async (e) => {
+    const handleVerifyNis = async (e) => {
         e.preventDefault();
-        if (!nisnInput.trim()) {
-            setNisnError('NISN harus diisi.');
+        if (!nisInput.trim()) {
+            setNisError('NIS harus diisi.');
             return;
         }
         setChecking(true);
-        setNisnError('');
+        setNisError('');
         try {
-            const res = await axios.post('/helpdesk/get-siswa-by-nisn', { nisn: nisnInput.trim() });
+            const res = await axios.post('/helpdesk/get-siswa-by-nis', { nis: nisInput.trim() });
             if (res.data?.success) {
                 const siswa = res.data.data;
                 setVerifiedSiswa(siswa);
                 setData((prev) => ({
                     ...prev,
-                    nisn: nisnInput.trim(),
+                    nis: nisInput.trim(),
                     nama: siswa.nama || '',
                     nama_orangtua: siswa.nama_orang_tua || '',
                 }));
             } else {
-                setNisnError(res.data?.message || 'NISN tidak ditemukan.');
+                setNisError(res.data?.message || 'NIS tidak ditemukan.');
             }
         } catch {
-            setNisnError('Gagal memvalidasi NISN. Silakan coba lagi.');
+            setNisError('Gagal memvalidasi NIS. Silakan coba lagi.');
         } finally {
             setChecking(false);
         }
@@ -116,20 +116,20 @@ export default function WargaSekolahForm({ options = [] }) {
 
     if (!verifiedSiswa) {
         return (
-            <form onSubmit={handleVerifyNisn} className="space-y-5">
+            <form onSubmit={handleVerifyNis} className="space-y-5">
                 <div>
                     <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                        NISN (Nomor Induk Siswa Nasional)
+                        NIS (Nomor Induk Siswa)
                     </label>
                     <input
                         type="text"
-                        value={nisnInput}
-                        onChange={(e) => setNisnInput(e.target.value)}
-                        placeholder="Masukkan NISN siswa..."
+                        value={nisInput}
+                        onChange={(e) => setNisInput(e.target.value)}
+                        placeholder="Masukkan NIS siswa..."
                         className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/40"
                         required
                     />
-                    {nisnError && <p className="mt-2 text-xs font-medium text-red-500">{nisnError}</p>}
+                    {nisError && <p className="mt-2 text-xs font-medium text-red-500">{nisError}</p>}
                 </div>
 
                 <button
@@ -137,7 +137,7 @@ export default function WargaSekolahForm({ options = [] }) {
                     disabled={checking}
                     className="w-full py-3.5 px-6 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-lg shadow-blue-500/25 transition-all disabled:opacity-50"
                 >
-                    {checking ? 'Memvalidasi NISN...' : 'Validasi NISN'}
+                    {checking ? 'Memvalidasi NIS...' : 'Validasi NIS'}
                 </button>
             </form>
         );
@@ -156,8 +156,8 @@ export default function WargaSekolahForm({ options = [] }) {
                             </div>
                             <div className="flex flex-wrap items-center gap-2 text-xs">
                                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/90 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-700/80 text-slate-600 dark:text-slate-300">
-                                    <span className="text-slate-400 dark:text-slate-500 font-medium">NISN :</span>
-                                    <span className="font-mono font-semibold text-slate-800 dark:text-slate-100">{data.nisn}</span>
+                                    <span className="text-slate-400 dark:text-slate-500 font-medium">NIS :</span>
+                                    <span className="font-mono font-semibold text-slate-800 dark:text-slate-100">{data.nis}</span>
                                 </span>
                                 {data.nama_orangtua && (
                                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/90 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-700/80 text-slate-600 dark:text-slate-300">
@@ -174,7 +174,7 @@ export default function WargaSekolahForm({ options = [] }) {
                         onClick={() => setVerifiedSiswa(null)}
                         className="self-start sm:self-center shrink-0 px-3.5 py-2 rounded-lg text-xs font-semibold text-blue-700 dark:text-cyan-300 bg-blue-100/70 hover:bg-blue-200/70 dark:bg-blue-900/40 dark:hover:bg-blue-800/50 border border-blue-200/80 dark:border-blue-700/60 transition-colors"
                     >
-                        Ganti NISN
+                        Ganti NIS
                     </button>
                 </div>
             </div>

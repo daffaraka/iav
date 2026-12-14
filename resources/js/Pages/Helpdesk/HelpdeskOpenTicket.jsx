@@ -7,7 +7,7 @@ import MasyarakatUmumForm from './Components/MasyarakatUmumForm';
 
 const TABS = [
     { key: 'Warga Sekolah', label: 'Warga Sekolah' },
-    { key: 'Karyawan', label: 'Guru & Karyawan' },
+    // { key: 'Karyawan', label: 'Guru & Karyawan' },
     { key: 'Masyarakat Umum', label: 'Masyarakat Umum' },
 ];
 
