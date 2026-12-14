@@ -136,6 +136,16 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
+    // === Built-in Notifications & Preferences (Inertia Web Routes) ===
+    Route::prefix('notifications')->name('notifications.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\NewMigration\NotificationController::class, 'index'])->name('index');
+        Route::post('/read-all', [\App\Http\Controllers\NewMigration\NotificationController::class, 'markAllAsRead'])->name('read-all');
+        Route::post('/{id}/read', [\App\Http\Controllers\NewMigration\NotificationController::class, 'markAsRead'])->name('read');
+        Route::delete('/read', [\App\Http\Controllers\NewMigration\NotificationController::class, 'destroyRead'])->name('destroy-read');
+        Route::delete('/{id}', [\App\Http\Controllers\NewMigration\NotificationController::class, 'destroy'])->name('destroy');
+        Route::put('/preferences', [\App\Http\Controllers\NewMigration\NotificationPreferenceController::class, 'update'])->name('preferences.update');
+    });
+
     // === Operasional: Audit Log Trail (Inertia Web Routes) ===
     Route::prefix('audit-log')->name('audit-log.')->group(function () {
         Route::get('/', [\App\Http\Controllers\NewMigration\AuditLogController::class, 'index'])->name('index');

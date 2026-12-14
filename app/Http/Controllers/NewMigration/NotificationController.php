@@ -1,0 +1,117 @@
+<?php
+
+namespace App\Http\Controllers\NewMigration;
+
+use App\Http\Controllers\Controller;
+use App\Models\NewMigration\NotificationPreference;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Facades\Auth;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class NotificationController extends Controller
+{
+    public function index(Request $request): Response
+    {
+        $user = Auth::user();
+        $status = $request->input('status', 'all');
+        $category = $request->input('category', 'all');
+        $tab = $request->input('tab', 'list');
+
+        $query = $user->notifications()->latest();
+
+        if ($status === 'unread') {
+            $query->whereNull('read_at');
+        }
+
+        if ($category !== 'all' && in_array($category, NotificationPreference::validCategories(), true)) {
+            $query->where('data->category', $category);
+        }
+
+        $notifications = $query->paginate(15)->withQueryString()->through(fn (DatabaseNotification $item) => [
+            'id' => $item->id,
+            'data' => $item->data,
+            'read_at' => $item->read_at?->toIso8601String(),
+            'created_at' => $item->created_at?->format('d M Y, H:i'),
+            'created_at_human' => $item->created_at?->diffForHumans(),
+        ]);
+
+        return Inertia::render('Notifications/NotificationIndex', [
+            'items' => $notifications,
+            'filters' => [
+                'status' => $status,
+                'category' => $category,
+                'tab' => $tab,
+            ],
+            'categories' => NotificationPreference::CATEGORIES,
+            'preferences' => $user->getNotificationPreferencesMap(),
+        ]);
+    }
+
+    public function markAsRead(Request $request, string $id): RedirectResponse
+    {
+        $notification = Auth::user()->notifications()->where('id', $id)->firstOrFail();
+
+        if ($notification->read_at === null) {
+            $notification->markAsRead();
+        }
+
+        $redirectPath = $this->resolveSafeRedirectPath($request->input('redirect_to'));
+
+        if ($redirectPath !== null) {
+            return redirect()->to($redirectPath);
+        }
+
+        return back();
+    }
+
+    public function markAllAsRead(): RedirectResponse
+    {
+        Auth::user()->unreadNotifications()->update(['read_at' => now()]);
+
+        return back()->with('success', 'Semua notifikasi telah ditandai sebagai dibaca.');
+    }
+
+    public function destroy(string $id): RedirectResponse
+    {
+        $notification = Auth::user()->notifications()->where('id', $id)->firstOrFail();
+        $notification->delete();
+
+        return back()->with('success', 'Notifikasi berhasil dihapus.');
+    }
+
+    public function destroyRead(): RedirectResponse
+    {
+        Auth::user()->notifications()->whereNotNull('read_at')->delete();
+
+        return back()->with('success', 'Semua notifikasi yang sudah dibaca telah dibersihkan.');
+    }
+
+    private function resolveSafeRedirectPath(?string $target): ?string
+    {
+        if (empty($target)) {
+            return null;
+        }
+
+        if (str_starts_with($target, '/') && !str_starts_with($target, '//')) {
+            return $target;
+        }
+
+        $parsedTarget = parse_url($target);
+        $parsedApp = parse_url(config('app.url'));
+
+        if (
+            is_array($parsedTarget)
+            && isset($parsedTarget['host'], $parsedApp['host'])
+            && strcasecmp($parsedTarget['host'], $parsedApp['host']) === 0
+        ) {
+            $path = $parsedTarget['path'] ?? '/';
+            $query = isset($parsedTarget['query']) ? '?' . $parsedTarget['query'] : '';
+            return $path . $query;
+        }
+
+        return null;
+    }
+}

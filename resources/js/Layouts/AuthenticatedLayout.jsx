@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { usePage } from '@inertiajs/react';
+import React, { useState, useEffect, useRef } from 'react';
+import { router, usePage } from '@inertiajs/react';
 import Sidebar from '../Components/Sidebar';
 import Topbar from '../Components/Topbar';
 import ToastContainer from '../Components/Toast';
@@ -8,14 +8,49 @@ import { useToast } from '../Contexts/ToastContext';
 export default function AuthenticatedLayout({ children }) {
     const [isSidebarOpen, setIsSidebarOpen] = useState(true);
     const [isMobile, setIsMobile] = useState(false);
-    const { flash } = usePage().props;
-    const { showToast } = useToast();
+    const { flash, notifications } = usePage().props;
+    const { showToast, showNotificationToast } = useToast();
+    const prevUnreadCountRef = useRef(notifications?.unread_count ?? null);
 
     useEffect(() => {
         if (flash?.success) showToast('success', flash.success);
         if (flash?.error) showToast('error', flash.error);
         if (flash?.warning) showToast('warning', flash.warning);
     }, [flash]);
+
+    useEffect(() => {
+        const currentUnread = notifications?.unread_count ?? 0;
+        const prevUnread = prevUnreadCountRef.current;
+
+        if (prevUnread !== null && currentUnread > prevUnread) {
+            const latestUnread = notifications?.recent?.find((item) => !item.read_at) || notifications?.recent?.[0];
+            if (latestUnread) {
+                showNotificationToast(latestUnread);
+            }
+        }
+
+        prevUnreadCountRef.current = currentUnread;
+    }, [notifications?.unread_count]);
+
+    useEffect(() => {
+        const reloadNotifications = () => {
+            if (document.visibilityState === 'visible') {
+                router.reload({
+                    only: ['notifications'],
+                    preserveState: true,
+                    preserveScroll: true,
+                });
+            }
+        };
+
+        const intervalId = setInterval(reloadNotifications, 45000);
+        window.addEventListener('focus', reloadNotifications);
+
+        return () => {
+            clearInterval(intervalId);
+            window.removeEventListener('focus', reloadNotifications);
+        };
+    }, []);
 
     useEffect(() => {
         const checkMobile = () => {

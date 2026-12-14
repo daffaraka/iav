@@ -2,14 +2,16 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Link, usePage } from '@inertiajs/react';
 import clsx from 'clsx';
 import { useTheme } from '../Contexts/ThemeContext';
+import NotificationBellDropdown from './notifications/NotificationBellDropdown';
 import { isDevEnvironment } from '../utils/env';
 
 export default function Topbar({ isSidebarOpen, setIsSidebarOpen }) {
     const { isDarkMode, setIsDarkMode } = useTheme();
     const { props } = usePage();
-    const { auth } = props;
+    const { auth, notifications } = props;
     const isDev = isDevEnvironment(props);
     const user = auth?.user;
+    const unreadCount = notifications?.unread_count ?? 0;
     
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const profileRef = useRef(null);
@@ -95,10 +97,7 @@ export default function Topbar({ isSidebarOpen, setIsSidebarOpen }) {
                     <i className={`ph ${isDarkMode ? 'ph-sun' : 'ph-moon'} text-xl`}></i>
                 </button>
                 {/* Notification */}
-                <button className="relative p-2.5 text-slate-500 hover:text-brand-600 dark:text-slate-400 dark:hover:text-brand-400 transition-colors rounded-xl hover:bg-surface-100 dark:hover:bg-surface-700 bg-surface-50 dark:bg-surface-800 border border-surface-200 dark:border-surface-600">
-                    <i className="ph ph-bell text-xl"></i>
-                    <span className="absolute top-2 right-2 block h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-white dark:ring-surface-800"></span>
-                </button>
+                <NotificationBellDropdown />
                 
                 {/* User Profile Mini with Dropdown */}
                 <div
@@ -146,15 +145,19 @@ export default function Topbar({ isSidebarOpen, setIsSidebarOpen }) {
                                     Edit Profile
                                 </Link>
                                 <Link 
-                                    href="#" 
+                                    href="/notifications" 
                                     className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-surface-50 dark:hover:bg-surface-700 hover:text-brand-600 dark:hover:text-brand-400 transition-colors justify-between"
                                     onClick={() => setIsProfileOpen(false)}
                                 >
                                     <div className="flex items-center gap-3">
-                                        <i className="ph ph-bell text-lg"></i>
+                                        <i className="ph-duotone ph-bell text-lg"></i>
                                         Notifikasi
                                     </div>
-                                    <span className="px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400 text-[10px] font-bold">3</span>
+                                    {unreadCount > 0 && (
+                                        <span className="px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400 text-[10px] font-bold">
+                                            {unreadCount > 99 ? '99+' : unreadCount}
+                                        </span>
+                                    )}
                                 </Link>
                             </div>
                             
