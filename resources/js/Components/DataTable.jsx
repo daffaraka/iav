@@ -9,7 +9,7 @@ import {
 } from '@tanstack/react-table';
 import Skeleton from './Skeleton';
 
-export default function DataTable({ columns, data, searchable = true, loading = false, onRowClick = null }) {
+export default function DataTable({ columns, data, searchable = true, loading = false, onRowClick = null, toolbarFilter = null }) {
   const [globalFilter, setGlobalFilter] = useState('');
   const [pagination, setPagination] = useState({
     pageIndex: 0,
@@ -84,18 +84,23 @@ export default function DataTable({ columns, data, searchable = true, loading = 
           <span className="text-sm text-slate-600 dark:text-slate-400">baris</span>
         </div>
 
-        {searchable && (
-          <div className="relative w-full sm:w-64">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <i className="ph ph-magnifying-glass text-slate-400"></i>
-            </div>
-            <input
-              type="text"
-              value={globalFilter ?? ''}
-              onChange={(e) => setGlobalFilter(e.target.value)}
-              placeholder="Cari data..."
-              className="pl-10 w-full border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-900 text-slate-700 dark:text-slate-300 rounded-xl text-sm focus:ring-brand-500 focus:border-brand-500 transition-shadow shadow-sm"
-            />
+        {(toolbarFilter || searchable) && (
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
+            {toolbarFilter}
+            {searchable && (
+              <div className="relative w-full sm:w-64">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <i className="ph ph-magnifying-glass text-slate-400"></i>
+                </div>
+                <input
+                  type="text"
+                  value={globalFilter ?? ''}
+                  onChange={(e) => setGlobalFilter(e.target.value)}
+                  placeholder="Cari data..."
+                  className="pl-10 w-full border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-900 text-slate-700 dark:text-slate-300 rounded-xl text-sm focus:ring-brand-500 focus:border-brand-500 transition-shadow shadow-sm"
+                />
+              </div>
+            )}
           </div>
         )}
       </div>

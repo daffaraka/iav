@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Audit\AuditTrailService;
 use Illuminate\Http\Request;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\Models\Permission;
@@ -12,7 +13,11 @@ class RoleController extends Controller
 {
     public function index() {
         $data['title'] = 'Manajemen Roles';
-        $data['roles'] = Role::orderBy('id', 'DESC')->get();
+        $data['roles'] = Role::withCount(['users', 'permissions'])
+            ->with('permissions:id,name')
+            ->orderBy('id', 'DESC')
+            ->get();
+        $data['permissions'] = Permission::orderBy('name')->get(['id', 'name']);
         return Inertia::render('Role/role-index', $data);
     }
 
@@ -32,6 +37,16 @@ class RoleController extends Controller
         if($request->has('permission')) {
             $role->syncPermissions($request->input('permission'));
         }
+
+        app(AuditTrailService::class)->log(
+            module: 'iam',
+            event: 'permissions_synced',
+            description: "Membuat role baru ({$role->name})",
+            subject: $role,
+            changes: [
+                'attributes' => ['permissions' => $role->permissions()->pluck('name')->values()->all()],
+            ]
+        );
 
         return redirect()->route('role.index')
                         ->with('success','Role berhasil ditambahkan');
@@ -55,6 +70,7 @@ class RoleController extends Controller
         ]);
 
         $role = Role::find($id);
+        $beforePerms = $role->permissions()->pluck('name')->values()->all();
         $role->name = $request->input('name');
         $role->save();
 
@@ -64,12 +80,33 @@ class RoleController extends Controller
             $role->syncPermissions([]);
         }
 
+        app(AuditTrailService::class)->log(
+            module: 'iam',
+            event: 'permissions_synced',
+            description: "Memperbarui izin role ({$role->name})",
+            subject: $role,
+            changes: [
+                'old' => ['permissions' => $beforePerms],
+                'attributes' => ['permissions' => $role->permissions()->pluck('name')->values()->all()],
+            ]
+        );
+
         return redirect()->route('role.index')
                         ->with('success','Role berhasil diupdate');
     }
 
     public function destroy($id) {
-        Role::find($id)->delete();
+        $role = Role::findOrFail($id);
+        $roleName = $role->name;
+        $role->delete();
+
+        app(AuditTrailService::class)->log(
+            module: 'iam',
+            event: 'deleted',
+            description: "Menghapus role ({$roleName})",
+            properties: ['role_id' => $id, 'role_name' => $roleName]
+        );
+
         return redirect()->route('role.index')
                         ->with('success','Role berhasil dihapus');
     }
