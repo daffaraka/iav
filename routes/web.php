@@ -77,48 +77,53 @@ Route::middleware('auth')->group(function () {
         Route::resource('departement.wig.progress-wig', WigProgressController::class);
         Route::post('departement/store-wig', [WigController::class, 'storeByDept'])->name('wig.storeByDept');
         Route::resource('persebaran-ptn', PersebaranPtController::class);
+    });
 
-        // === NEW MIGRATION: TimeLine Project Module ===
-        Route::resource('timeline-project', \App\Http\Controllers\NewMigration\TimelineProjectController::class);
-        Route::prefix('kanban')->name('kanban.')->group(function () {
-            // WIG/KPI Management has been moved to timeline-project
+    // === NEW MIGRATION: TimeLine Project & Kanban Module ===
+    Route::resource('timeline-project', \App\Http\Controllers\NewMigration\TimelineProjectController::class);
+    Route::prefix('kanban')->name('kanban.')->group(function () {
+        // Board (Program Kerja / Lead Measure) Management
+        Route::post('board', [\App\Http\Controllers\NewMigration\BoardController::class, 'store'])->name('board.store');
+        Route::put('board/{board}', [\App\Http\Controllers\NewMigration\BoardController::class, 'update'])->name('board.update');
+        Route::delete('board/{board}', [\App\Http\Controllers\NewMigration\BoardController::class, 'destroy'])->name('board.destroy');
+        Route::get('board/{board}', [\App\Http\Controllers\NewMigration\BoardController::class, 'show'])->name('board.index');
 
-            // Lead Measure (Board) Management
-            Route::post('lead-measure', [\App\Http\Controllers\NewMigration\LeadMeasureController::class, 'store'])->name('lead-measure.store');
-            Route::put('lead-measure/{lead_measure}', [\App\Http\Controllers\NewMigration\LeadMeasureController::class, 'update'])->name('lead-measure.update');
-            Route::delete('lead-measure/{lead_measure}', [\App\Http\Controllers\NewMigration\LeadMeasureController::class, 'destroy'])->name('lead-measure.destroy');
+        // Backward-compatible aliases used by existing TimelineProject modals
+        Route::post('lead-measure', [\App\Http\Controllers\NewMigration\BoardController::class, 'store'])->name('lead-measure.store');
+        Route::put('lead-measure/{board}', [\App\Http\Controllers\NewMigration\BoardController::class, 'update'])->name('lead-measure.update');
+        Route::delete('lead-measure/{board}', [\App\Http\Controllers\NewMigration\BoardController::class, 'destroy'])->name('lead-measure.destroy');
 
-            // Kanban Board
-            Route::get('board/{lead_measure}', [\App\Http\Controllers\NewMigration\TaskProcessController::class, 'index'])->name('board.index');
-            Route::post('task', [\App\Http\Controllers\NewMigration\TaskProcessController::class, 'store'])->name('task.store');
-            Route::put('task/{task}', [\App\Http\Controllers\NewMigration\TaskProcessController::class, 'update'])->name('task.update');
-            Route::delete('task/{task}', [\App\Http\Controllers\NewMigration\TaskProcessController::class, 'destroy'])->name('task.destroy');
-            Route::post('task/{task}/move', [\App\Http\Controllers\NewMigration\TaskProcessController::class, 'move'])->name('task.move');
-            Route::post('task/reorder', [\App\Http\Controllers\NewMigration\TaskProcessController::class, 'reorder'])->name('task.reorder');
-            Route::get('my-jobs', [\App\Http\Controllers\NewMigration\TaskProcessController::class, 'myJobs'])->name('task.my-jobs');
+        // Kanban Tasks (CRUD, DND Move/Reorder, Recurring)
+        Route::post('task', [\App\Http\Controllers\NewMigration\TaskController::class, 'store'])->name('task.store');
+        Route::put('task/{task}', [\App\Http\Controllers\NewMigration\TaskController::class, 'update'])->name('task.update');
+        Route::post('task/{task}', [\App\Http\Controllers\NewMigration\TaskController::class, 'update'])->name('task.update.post');
+        Route::delete('task/{task}', [\App\Http\Controllers\NewMigration\TaskController::class, 'destroy'])->name('task.destroy');
+        Route::post('task/{task}/move', [\App\Http\Controllers\NewMigration\TaskController::class, 'move'])->name('task.move');
+        Route::post('task/reorder', [\App\Http\Controllers\NewMigration\TaskController::class, 'reorder'])->name('task.reorder');
+        Route::post('task/{task}/recurrence-status', [\App\Http\Controllers\NewMigration\TaskController::class, 'toggleRecurrenceStatus'])->name('task.recurrence-status');
+        Route::get('my-jobs', [\App\Http\Controllers\NewMigration\TaskController::class, 'myJobs'])->name('task.my-jobs');
 
-            // Checklists
-            Route::post('checklist', [\App\Http\Controllers\ChecklistController::class, 'store'])->name('checklist.store');
-            Route::put('checklist/{checklist}', [\App\Http\Controllers\ChecklistController::class, 'update'])->name('checklist.update');
-            Route::delete('checklist/{checklist}', [\App\Http\Controllers\ChecklistController::class, 'destroy'])->name('checklist.destroy');
-            Route::post('checklist/{checklist}/toggle', [\App\Http\Controllers\ChecklistController::class, 'toggle'])->name('checklist.toggle');
+        // Checklists
+        Route::post('checklist', [\App\Http\Controllers\NewMigration\ChecklistController::class, 'store'])->name('checklist.store');
+        Route::put('checklist/{checklist}', [\App\Http\Controllers\NewMigration\ChecklistController::class, 'update'])->name('checklist.update');
+        Route::delete('checklist/{checklist}', [\App\Http\Controllers\NewMigration\ChecklistController::class, 'destroy'])->name('checklist.destroy');
+        Route::post('checklist/{checklist}/toggle', [\App\Http\Controllers\NewMigration\ChecklistController::class, 'toggle'])->name('checklist.toggle');
 
-            // Comments
-            Route::post('comment', [\App\Http\Controllers\CommentController::class, 'store'])->name('comment.store');
-            Route::delete('comment/{comment}', [\App\Http\Controllers\CommentController::class, 'destroy'])->name('comment.destroy');
+        // Comments
+        Route::post('comment', [\App\Http\Controllers\NewMigration\CommentController::class, 'store'])->name('comment.store');
+        Route::delete('comment/{comment}', [\App\Http\Controllers\NewMigration\CommentController::class, 'destroy'])->name('comment.destroy');
 
-            // Labels
-            Route::post('task-label', [\App\Http\Controllers\TaskLabelController::class, 'store'])->name('task-label.store');
-            Route::delete('task-label/{taskLabel}', [\App\Http\Controllers\TaskLabelController::class, 'destroy'])->name('task-label.destroy');
+        // Labels
+        Route::post('task-label', [\App\Http\Controllers\NewMigration\TaskLabelController::class, 'store'])->name('task-label.store');
+        Route::delete('task-label/{taskLabel}', [\App\Http\Controllers\NewMigration\TaskLabelController::class, 'destroy'])->name('task-label.destroy');
 
-            // Meetings
-            Route::resource('meeting', \App\Http\Controllers\MeetingController::class);
+        // Meetings
+        Route::resource('meeting', \App\Http\Controllers\MeetingController::class);
 
-            // Master Data
-            Route::resource('task-weight', \App\Http\Controllers\TaskWeightController::class)->except(['create', 'edit', 'show']);
-            Route::resource('kategori-program', \App\Http\Controllers\KategoriProgramKerjaController::class)->except(['create', 'edit', 'show']);
-            Route::resource('master-label', \App\Http\Controllers\MasterLabelController::class)->except(['create', 'edit', 'show']);
-        });
+        // Master Data
+        Route::resource('task-weight', \App\Http\Controllers\TaskWeightController::class)->except(['create', 'edit', 'show']);
+        Route::resource('kategori-program', \App\Http\Controllers\KategoriProgramKerjaController::class)->except(['create', 'edit', 'show']);
+        Route::resource('master-label', \App\Http\Controllers\MasterLabelController::class)->except(['create', 'edit', 'show']);
     });
 
     // Routing json

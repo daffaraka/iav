@@ -5,9 +5,11 @@ namespace App\Http\Controllers\NewMigration;
 use App\Http\Controllers\Controller;
 use App\Models\Departement;
 use App\Models\KategoriProgramKerja;
+use App\Models\NewMigration\Board;
 use App\Models\NewMigration\ProgramKerja;
 use App\Models\NewMigration\Project;
 use App\Models\User;
+use App\Support\DepartmentVisibility;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -18,27 +20,71 @@ class TimelineProjectController extends Controller
 {
     public function index()
     {
-        $projects = Project::with(['boards.tasks', 'boards.pic', 'departement', 'pic'])->get();
-        $programKerjas = ProgramKerja::with(['boards.tasks', 'boards.pic', 'departement', 'pic', 'kategori'])->get();
-        $departements = Departement::all();
-        $kategoriPrograms = KategoriProgramKerja::all();
+        $user = Auth::user();
+
+        $projectsQuery = Project::with([
+            'boards.tasks',
+            'boards.pic:id,name',
+            'boards.kategori:id,name',
+            'departement:id,nama_dept',
+            'pic:id,name',
+        ])->latest();
+        DepartmentVisibility::apply($projectsQuery, $user);
+        $projects = $projectsQuery->get();
+
+        $projects->each(function ($project) {
+            $project->boards->each->append('score');
+        });
+
+        $programKerjasQuery = ProgramKerja::with([
+            'boards.tasks',
+            'boards.pic:id,name',
+            'boards.kategori:id,name',
+            'departement:id,nama_dept',
+            'pic:id,name',
+            'kategori:id,name',
+        ])->latest();
+        DepartmentVisibility::apply($programKerjasQuery, $user);
+        $programKerjas = $programKerjasQuery->get();
+
+        $independentBoardsQuery = Board::with([
+            'tasks',
+            'pic:id,name',
+            'departement:id,nama_dept',
+            'kategori:id,name',
+        ])->whereNull('boardable_type')->latest();
+        DepartmentVisibility::apply($independentBoardsQuery, $user);
+        $independentBoards = $independentBoardsQuery->get();
+        $independentBoards->each->append('score');
+
+        $departementsQuery = Departement::query();
+        $visibleDeptIds = DepartmentVisibility::ids($user);
+        if ($visibleDeptIds !== null) {
+            $departementsQuery->whereIn('id', $visibleDeptIds);
+        }
+        $departements = $departementsQuery->orderBy('nama_dept')->get();
+
+        $kategoriPrograms = KategoriProgramKerja::orderBy('name')->get();
+        $users = User::select('id', 'name', 'dept_id', 'departemen')->orderBy('name')->get();
 
         return Inertia::render('NewMigration/TimelineProject/TimelineProjectIndex', [
             'projects' => $projects,
             'programKerjas' => $programKerjas,
+            'independentBoards' => $independentBoards,
             'departements' => $departements,
-            'kategoriPrograms' => $kategoriPrograms
+            'kategoriPrograms' => $kategoriPrograms,
+            'users' => $users,
         ]);
     }
 
     public function create()
     {
         $departements = Departement::all();
-        $users = User::all();
+        $users = User::select('id', 'name', 'dept_id', 'departemen')->get();
 
         return Inertia::render('NewMigration/Wig/WigCreate', [
             'departements' => $departements,
-            'users' => $users
+            'users' => $users,
         ]);
     }
 
@@ -46,38 +92,50 @@ class TimelineProjectController extends Controller
     {
         $user = Auth::user();
 
-        // Target Date format handling (if needed by frontend calendar)
-        $date = $request->target_date ? Carbon::parse($request->target_date)->format('Y-m-d') : null;
-        $startDate = $request->start_date ? Carbon::parse($request->start_date)->format('Y-m-d') : null;
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'description' => 'nullable|string',
+            'start_date' => 'nullable|date',
+            'target_date' => 'nullable|date',
+            'departement_id' => 'nullable|exists:departements,id',
+            'department_id' => 'nullable|exists:departements,id',
+            'bobot_kpi' => 'nullable|numeric|min:0',
+            'type' => 'nullable|in:wig,program_kerja',
+            'kategori_program_id' => 'nullable|exists:kategori_program_kerjas,id',
+        ]);
 
-        // Determine if it's WIG or Program Kerja (you can pass 'type' from frontend)
-        $type = $request->get('type', 'wig');
+        $deptId = $validated['departement_id']
+            ?? $validated['department_id']
+            ?? $user->dept_id
+            ?? null;
 
         $data = [
-            'title' => $request->title,
-            'description' => $request->description,
-            'start_date' => $startDate,
-            'target_date' => $date,
-            'departement_id' => $request->filled('department_id') ? $request->department_id : $user->departement_id,
+            'title' => $validated['title'],
+            'description' => $validated['description'] ?? null,
+            'start_date' => !empty($validated['start_date']) ? Carbon::parse($validated['start_date'])->format('Y-m-d') : null,
+            'target_date' => !empty($validated['target_date']) ? Carbon::parse($validated['target_date'])->format('Y-m-d') : null,
+            'departement_id' => $deptId,
             'pic_id' => $user->id,
-            'bobot' => $request->has('bobot_kpi') ? $request->bobot_kpi : 100,
+            'bobot' => $validated['bobot_kpi'] ?? 100,
         ];
 
+        $type = $validated['type'] ?? 'wig';
         if ($type === 'program_kerja') {
-            if ($request->has('kategori_program_id')) {
-                $data['kategori_program_id'] = $request->kategori_program_id;
+            if (!empty($validated['kategori_program_id'])) {
+                $data['kategori_program_id'] = $validated['kategori_program_id'];
             }
             ProgramKerja::create($data);
         } else {
             Project::create($data);
         }
 
-        return redirect()->back()->with('success', 'Project created successfully');
+        return redirect()->back()->with('success', 'Project berhasil dibuat.');
     }
 
     public function show(int $id)
     {
         $project = Project::with(['boards.tasks', 'boards.pic', 'departement', 'pic'])->findOrFail($id);
+        $project->boards->each->append('score');
 
         return Inertia::render('NewMigration/TimelineProject/TimelineProjectShow', [
             'project' => $project,
@@ -88,12 +146,12 @@ class TimelineProjectController extends Controller
     {
         $project = Project::findOrFail($id);
         $departements = Departement::all();
-        $users = User::all();
+        $users = User::select('id', 'name')->get();
 
         return Inertia::render('NewMigration/Wig/WigEdit', [
             'project' => $project,
             'departements' => $departements,
-            'users' => $users
+            'users' => $users,
         ]);
     }
 
@@ -102,23 +160,39 @@ class TimelineProjectController extends Controller
         $type = $request->get('type', 'wig');
         $model = $type === 'program_kerja' ? ProgramKerja::findOrFail($id) : Project::findOrFail($id);
 
+        $validated = $request->validate([
+            'title' => 'sometimes|required|string|max:255',
+            'description' => 'nullable|string',
+            'start_date' => 'nullable|date',
+            'target_date' => 'nullable|date',
+            'departement_id' => 'nullable|exists:departements,id',
+            'department_id' => 'nullable|exists:departements,id',
+            'bobot_kpi' => 'nullable|numeric|min:0',
+            'kategori_program_id' => 'nullable|exists:kategori_program_kerjas,id',
+        ]);
+
         $data = [];
-        if ($request->has('title')) $data['title'] = $request->title;
-        if ($request->has('description')) $data['description'] = $request->description;
-
-        if ($request->has('start_date')) $data['start_date'] = $request->start_date;
-        if ($request->has('target_date')) $data['target_date'] = $request->target_date;
-        if ($request->has('targetDate')) $data['target_date'] = $request->targetDate;
-
-        if ($request->has('department_id')) $data['departement_id'] = $request->department_id;
-        if ($request->has('departmentId')) $data['departement_id'] = $request->departmentId;
-
-        if ($request->has('bobot_kpi')) $data['bobot'] = $request->bobot_kpi;
-        if ($request->has('kategori_program_id')) $data['kategori_program_id'] = $request->kategori_program_id;
+        if (array_key_exists('title', $validated)) $data['title'] = $validated['title'];
+        if (array_key_exists('description', $validated)) $data['description'] = $validated['description'];
+        if (array_key_exists('start_date', $validated)) {
+            $data['start_date'] = $validated['start_date'] ? Carbon::parse($validated['start_date'])->format('Y-m-d') : null;
+        }
+        if (array_key_exists('target_date', $validated)) {
+            $data['target_date'] = $validated['target_date'] ? Carbon::parse($validated['target_date'])->format('Y-m-d') : null;
+        }
+        if (array_key_exists('departement_id', $validated)) {
+            $data['departement_id'] = $validated['departement_id'];
+        } elseif (array_key_exists('department_id', $validated)) {
+            $data['departement_id'] = $validated['department_id'];
+        }
+        if (array_key_exists('bobot_kpi', $validated)) $data['bobot'] = $validated['bobot_kpi'];
+        if ($type === 'program_kerja' && array_key_exists('kategori_program_id', $validated)) {
+            $data['kategori_program_id'] = $validated['kategori_program_id'];
+        }
 
         $model->update($data);
 
-        return redirect()->back()->with('success', 'Project updated successfully');
+        return redirect()->back()->with('success', 'Project berhasil diperbarui.');
     }
 
     public function destroy(Request $request, int $id)
@@ -127,7 +201,8 @@ class TimelineProjectController extends Controller
             $type = $request->get('type', 'wig');
             $model = $type === 'program_kerja' ? ProgramKerja::findOrFail($id) : Project::findOrFail($id);
             $model->delete();
-            return redirect()->back()->with('success', 'Project deleted successfully');
+
+            return redirect()->back()->with('success', 'Project berhasil dihapus.');
         } catch (QueryException $e) {
             return redirect()->back()->withErrors(['message' => 'Gagal menghapus: Project ini masih terkait dengan data lain.']);
         }
