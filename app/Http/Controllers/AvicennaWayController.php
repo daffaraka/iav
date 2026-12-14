@@ -55,22 +55,24 @@ class AvicennaWayController extends Controller
             'activities.*.is_favorite' => 'boolean',
         ]);
 
-        foreach ($data['activities'] as $activityData) {
-            \App\Models\AwActivity::updateOrCreate(
-                [
-                    'date' => $data['date'],
-                    'user_id' => $activityData['user_id']
-                ],
-                [
-                    'is_facilitator' => $activityData['is_facilitator'] ?? false,
-                    'is_culture_champion' => $activityData['is_culture_champion'] ?? false,
-                    'yesterday_activity' => $activityData['yesterday_activity'] ?? null,
-                    'aw_value' => $activityData['aw_value'] ?? null,
-                    'habits' => $activityData['habits'] ?? null,
-                    'is_favorite' => $activityData['is_favorite'] ?? false,
-                ]
-            );
-        }
+        app(\App\Services\Audit\AuditTrailService::class)->runInBatch(function () use ($data): void {
+            foreach ($data['activities'] as $activityData) {
+                \App\Models\AwActivity::updateOrCreate(
+                    [
+                        'date' => $data['date'],
+                        'user_id' => $activityData['user_id'],
+                    ],
+                    [
+                        'is_facilitator' => $activityData['is_facilitator'] ?? false,
+                        'is_culture_champion' => $activityData['is_culture_champion'] ?? false,
+                        'yesterday_activity' => $activityData['yesterday_activity'] ?? null,
+                        'aw_value' => $activityData['aw_value'] ?? null,
+                        'habits' => $activityData['habits'] ?? null,
+                        'is_favorite' => $activityData['is_favorite'] ?? false,
+                    ]
+                );
+            }
+        });
 
         return redirect()->back()->with('success', 'Data Avicenna Way berhasil disimpan.');
     }

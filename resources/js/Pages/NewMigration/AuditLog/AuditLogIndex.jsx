@@ -13,10 +13,20 @@ const VIEW_MODES = [
     { key: 'developer', label: 'Teknis Developer' },
 ];
 
-export default function AuditLogIndex({ logs, stats, filters, filterOptions, permissions }) {
+const CATEGORY_TABS = [
+    { key: 'all', label: 'Semua' },
+    { key: 'activity', label: 'Aktivitas & Data' },
+    { key: 'validation', label: 'Validasi & Upload' },
+    { key: 'error', label: 'Error Sistem & Frontend' },
+];
+
+export default function AuditLogIndex({ logs, stats, categoryCounts = {}, filters, filterOptions, permissions }) {
     const [viewMode, setViewMode] = useState('combined');
     const [selectedRecord, setSelectedRecord] = useState(null);
+    const [isTableLoading, setIsTableLoading] = useState(false);
+    const activeCategory = filters?.category || 'all';
     const [localFilters, setLocalFilters] = useState({
+        category: filters?.category || 'all',
         search: filters?.search || '',
         module: filters?.module || '',
         severity: filters?.severity || '',
@@ -34,8 +44,11 @@ export default function AuditLogIndex({ logs, stats, filters, filterOptions, per
         );
 
         router.get('/audit-log', cleaned, {
+            only: ['logs', 'filters'],
             preserveState: true,
             preserveScroll: true,
+            onStart: () => setIsTableLoading(true),
+            onFinish: () => setIsTableLoading(false),
         });
     };
 
@@ -63,6 +76,7 @@ export default function AuditLogIndex({ logs, stats, filters, filterOptions, per
 
     const handleReset = () => {
         const empty = {
+            category: 'all',
             search: '',
             module: '',
             severity: '',
@@ -147,6 +161,37 @@ export default function AuditLogIndex({ logs, stats, filters, filterOptions, per
 
                 <AuditLogStatsCards stats={stats} />
 
+                <div className="flex flex-wrap items-center gap-2 border-b border-surface-200 dark:border-slate-700/70 pb-3">
+                    {CATEGORY_TABS.map((tab) => {
+                        const isActive = activeCategory === tab.key;
+                        const count = categoryCounts[tab.key] ?? 0;
+
+                        return (
+                            <button
+                                key={tab.key}
+                                type="button"
+                                onClick={() => handleFieldChange('category', tab.key, true)}
+                                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors ${
+                                    isActive
+                                        ? 'bg-brand-600 text-white shadow-sm'
+                                        : 'bg-white dark:bg-surface-800 text-slate-600 dark:text-slate-300 border border-surface-200 dark:border-slate-700 hover:bg-surface-50 dark:hover:bg-surface-700'
+                                }`}
+                            >
+                                <span>{tab.label}</span>
+                                <span
+                                    className={`px-1.5 py-0.5 rounded-md text-[10px] tabular-nums ${
+                                        isActive
+                                            ? 'bg-white/20 text-white'
+                                            : 'bg-surface-100 dark:bg-surface-900 text-slate-500 dark:text-slate-400'
+                                    }`}
+                                >
+                                    {count}
+                                </span>
+                            </button>
+                        );
+                    })}
+                </div>
+
                 <AuditLogFilterBar
                     localFilters={localFilters}
                     filterOptions={filterOptions}
@@ -161,13 +206,19 @@ export default function AuditLogIndex({ logs, stats, filters, filterOptions, per
                     viewMode={viewMode}
                     sort={filters?.sort || 'created_at'}
                     direction={filters?.direction || 'desc'}
+                    loading={isTableLoading}
                     onSort={handleSort}
                     onSelectRow={setSelectedRecord}
                 />
 
                 {logs?.links && logs.links.length > 3 && (
                     <div className="pt-2">
-                        <Pagination links={logs.links} />
+                        <Pagination
+                            links={logs.links}
+                            only={['logs', 'filters']}
+                            preserveState
+                            preserveScroll
+                        />
                     </div>
                 )}
             </div>

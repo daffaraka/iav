@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Traits\AuditableModel;
+
 use Illuminate\Database\Eloquent\Model;
 
 class ProgresTiket extends Model
 {
+    use AuditableModel;
     protected $fillable = [
         'penanganan',
         'status',

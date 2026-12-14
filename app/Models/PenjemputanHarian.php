@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Traits\AuditableModel;
+
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class PenjemputanHarian extends Model
 {
+    use AuditableModel;
     protected $fillable = [
         'pic_id',
         'siswa_id',

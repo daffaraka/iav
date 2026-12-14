@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Traits\AuditableModel;
+
 use Illuminate\Database\Eloquent\Model;
 
 class TiketKaryawan extends Model
 {
+    use AuditableModel;
     use \Illuminate\Database\Eloquent\SoftDeletes;
 
     protected $fillable = [

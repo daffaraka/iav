@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Traits\AuditableModel;
+
 use Illuminate\Database\Eloquent\Model;
 
 class MasterPrestasiSiswa extends Model
 {
+    use AuditableModel;
     protected $table = 'master_prestasi_siswa';
 
     protected $fillable = [

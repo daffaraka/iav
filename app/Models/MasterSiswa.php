@@ -2,14 +2,19 @@
 
 namespace App\Models;
 
+use App\Traits\AuditableModel;
+
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class MasterSiswa extends Model
 {
+    use AuditableModel;
     use HasFactory, SoftDeletes;
     protected $fillable = [
+        'nisn',
+        'nis',
         'nama',
         'nama_orang_tua',
         'nama_ayah',
@@ -23,8 +28,6 @@ class MasterSiswa extends Model
         'no_hp',
         'email',
         'tahun_ajaran',
-        'nisn',
-        'nis',
         'jenjang',
         'kelas',
         'sub_kelas',
@@ -46,5 +49,4 @@ class MasterSiswa extends Model
     {
         return $this->hasMany(PenjemputanHarian::class, 'master_siswa_id');
     }
-
 }

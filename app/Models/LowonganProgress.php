@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Traits\AuditableModel;
+
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class LowonganProgress extends Model
 {
+    use AuditableModel;
     use HasFactory;
 
     protected $fillable = [

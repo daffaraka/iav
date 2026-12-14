@@ -44,8 +44,13 @@ trait AuditableModel
      */
     public function beforeActivityLogged(Model $activity, string $eventName): void
     {
-        $activity->setAttribute('module', $this->auditLogModule());
-        $activity->setAttribute('severity', $this->auditSeverityForEvent($eventName));
+        if (! $activity->getAttribute('module')) {
+            $activity->setAttribute('module', $this->auditLogModule());
+        }
+
+        if (! $activity->getAttribute('severity')) {
+            $activity->setAttribute('severity', $this->auditSeverityForEvent($eventName));
+        }
     }
 
     protected function auditLogModule(): string

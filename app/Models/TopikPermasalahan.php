@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Traits\AuditableModel;
+
 use Illuminate\Database\Eloquent\Model;
 
 class TopikPermasalahan extends Model
 {
+    use AuditableModel;
     protected $fillable = [
         'nama_topik',
         'aqr_option_id',

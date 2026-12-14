@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Traits\AuditableModel;
+
 use Illuminate\Database\Eloquent\Model;
 
 class ProgresTiketKaryawan extends Model
 {
+    use AuditableModel;
     protected $table = 'progres_tiket_karyawans';
     protected $fillable = [
         'tiket_karyawan_id',

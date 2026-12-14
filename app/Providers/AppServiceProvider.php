@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Services\Audit\AuditDeviceResolverService;
+use App\Services\Audit\AuditRequestContext;
 use App\Services\Audit\AuditTrailService;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Pagination\Paginator;
@@ -17,6 +18,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->singleton(AuditDeviceResolverService::class);
         $this->app->singleton(AuditTrailService::class);
+        $this->app->scoped(AuditRequestContext::class);
     }
 
     /**

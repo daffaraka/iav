@@ -34,6 +34,11 @@ return [
     'clean_after_days' => (int) env('AUDIT_LOG_RETENTION_DAYS', 365),
 
     /*
+     * Retention in days for minor validation, upload, and frontend/system error logs.
+     */
+    'error_retention_days' => (int) env('AUDIT_ERROR_RETENTION_DAYS', 90),
+
+    /*
      * If no log name is passed to the activity() helper
      * we use this default log name.
      */

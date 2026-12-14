@@ -7,6 +7,7 @@ export default function AuditLogTable({
     viewMode = 'combined',
     sort = 'created_at',
     direction = 'desc',
+    loading = false,
     onSort,
     onSelectRow,
 }) {
@@ -36,7 +37,14 @@ export default function AuditLogTable({
     }
 
     return (
-        <div className="bg-white dark:bg-surface-800 border border-surface-200 dark:border-slate-700/70 rounded-xl shadow-softer overflow-hidden">
+        <div className="relative bg-white dark:bg-surface-800 border border-surface-200 dark:border-slate-700/70 rounded-xl shadow-softer overflow-hidden">
+            {loading && (
+                <div className="absolute inset-0 z-10 bg-white/50 dark:bg-surface-900/50 backdrop-blur-[1px] flex items-center justify-center pointer-events-none">
+                    <span className="px-3 py-1.5 rounded-lg bg-white dark:bg-surface-800 border border-surface-200 dark:border-slate-700 text-xs font-semibold text-brand-600 dark:text-brand-400 shadow-sm">
+                        Memuat data tabel...
+                    </span>
+                </div>
+            )}
             <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                     <thead className="bg-surface-50 dark:bg-surface-900/60 border-b border-surface-200 dark:border-slate-700/70 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -51,15 +59,22 @@ export default function AuditLogTable({
                                             key={header.id}
                                             onClick={() => sortKey && onSort(sortKey)}
                                             className={`px-4 py-3 whitespace-nowrap ${
-                                                sortKey ? 'cursor-pointer select-none hover:text-slate-800 dark:hover:text-white' : ''
+                                                sortKey ? 'cursor-pointer select-none group hover:text-slate-800 dark:hover:text-white' : ''
                                             }`}
                                         >
-                                            <span className="inline-flex items-center gap-1">
+                                            <span className="inline-flex items-center gap-1.5">
                                                 {flexRender(header.column.columnDef.header, header.getContext())}
-                                                {isSorted && (
-                                                    <span className="text-brand-600 dark:text-brand-400">
-                                                        {direction === 'asc' ? '↑' : '↓'}
-                                                    </span>
+                                                {sortKey && (
+                                                    <i
+                                                        className={`ph text-sm transition-colors ${
+                                                            isSorted
+                                                                ? direction === 'asc'
+                                                                    ? 'ph-caret-up text-brand-600 dark:text-brand-400'
+                                                                    : 'ph-caret-down text-brand-600 dark:text-brand-400'
+                                                                : 'ph-caret-up-down text-slate-300 dark:text-slate-600 group-hover:text-slate-500 dark:group-hover:text-slate-400'
+                                                        }`}
+                                                        aria-hidden="true"
+                                                    ></i>
                                                 )}
                                             </span>
                                         </th>
@@ -72,7 +87,7 @@ export default function AuditLogTable({
                         {table.getRowModel().rows.map((row) => (
                             <tr
                                 key={row.id}
-                                className="hover:bg-surface-50/80 dark:hover:bg-surface-900/40 transition-colors align-top"
+                                className="odd:bg-white even:bg-surface-50/80 dark:odd:bg-surface-800 dark:even:bg-surface-900/40 hover:bg-brand-50/40 dark:hover:bg-surface-700/40 transition-colors align-top"
                             >
                                 {row.getVisibleCells().map((cell) => (
                                     <td key={cell.id} className="px-4 py-3">

@@ -54,6 +54,11 @@ class AuditLog extends Activity
         return $query->where('module', $module);
     }
 
+    public function scopeInCategory(Builder $query, string $category): Builder
+    {
+        return $query->where('category', $category);
+    }
+
     public function scopeForSeverity(Builder $query, string $severity): Builder
     {
         return $query->where('severity', $severity);

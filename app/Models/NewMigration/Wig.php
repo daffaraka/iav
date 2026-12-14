@@ -2,6 +2,8 @@
 
 namespace App\Models\NewMigration;
 
+use App\Traits\AuditableModel;
+
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Models\User;
@@ -10,6 +12,7 @@ use App\Models\WigProgress;
 
 class Wig extends Model
 {
+    use AuditableModel;
     use SoftDeletes;
 
     protected $table = 'wigs';

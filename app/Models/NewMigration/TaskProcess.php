@@ -2,6 +2,8 @@
 
 namespace App\Models\NewMigration;
 
+use App\Traits\AuditableModel;
+
 use Illuminate\Database\Eloquent\Model;
 use App\Models\User;
 use App\Models\Departement;
@@ -12,6 +14,7 @@ use App\Models\TaskUserHistory;
 
 class TaskProcess extends Model
 {
+    use AuditableModel;
     protected $table = 'task_processes';
 
     protected $fillable = [

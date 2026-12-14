@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Traits\AuditableModel;
+
 use Illuminate\Database\Eloquent\Model;
 
 class WigProgress extends Model
 {
+    use AuditableModel;
     protected $table = 'wig_progress';
 
     protected $fillable = [

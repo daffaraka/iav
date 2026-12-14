@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from '@inertiajs/react';
 
-export default function Pagination({ links }) {
+export default function Pagination({ links, only = undefined, preserveState = false, preserveScroll = false }) {
     if (links.length <= 3) return null;
 
     return (
@@ -24,6 +24,9 @@ export default function Pagination({ links }) {
                 return (
                     <Link
                         key={index}
+                        only={only}
+                        preserveState={preserveState}
+                        preserveScroll={preserveScroll}
                         className={`mr-1 mb-1 px-4 py-2 text-sm leading-4 border rounded-lg focus:border-brand-500 focus:text-brand-500 transition-colors ${
                             isActive
                                 ? 'bg-brand-600 text-white border-brand-600'

@@ -6,6 +6,10 @@ import { createInertiaApp } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { ThemeProvider } from './Contexts/ThemeContext';
 import { ToastProvider } from './Contexts/ToastContext';
+import AuditErrorBoundary from './Components/AuditErrorBoundary';
+import { installGlobalAuditTrackers } from './lib/auditClientTracker';
+
+installGlobalAuditTrackers();
 
 const appName = window.document.getElementsByTagName('title')[0]?.innerText || 'Avicenna School';
 
@@ -15,11 +19,13 @@ createInertiaApp({
     setup({ el, App, props }) {
         const root = createRoot(el);
         root.render(
-            <ThemeProvider>
-                <ToastProvider>
-                    <App {...props} />
-                </ToastProvider>
-            </ThemeProvider>
+            <AuditErrorBoundary>
+                <ThemeProvider>
+                    <ToastProvider>
+                        <App {...props} />
+                    </ToastProvider>
+                </ThemeProvider>
+            </AuditErrorBoundary>
         );
     },
     progress: {

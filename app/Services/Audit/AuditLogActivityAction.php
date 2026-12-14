@@ -32,6 +32,10 @@ class AuditLogActivityAction extends LogActivityAction
             $this->redactSensitivePayloads($activity);
 
             $this->save($activity);
+
+            if (app()->bound(AuditRequestContext::class)) {
+                app(AuditRequestContext::class)->markHandled();
+            }
         } catch (Throwable $e) {
             Log::warning('Audit log gagal dicatat.', [
                 'message' => $e->getMessage(),
@@ -62,6 +66,11 @@ class AuditLogActivityAction extends LogActivityAction
         $severity = $activity->getAttribute('severity');
         if (! is_string($severity) || $severity === '') {
             $activity->setAttribute('severity', AuditModuleRegistry::defaultSeverityForEvent($event));
+        }
+
+        $category = $activity->getAttribute('category');
+        if (! is_string($category) || $category === '') {
+            $activity->setAttribute('category', AuditModuleRegistry::resolveCategoryForEvent($event, $module));
         }
 
         if (! $activity->getAttribute('batch_key')) {

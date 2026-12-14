@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Traits\AuditableModel;
+
 use App\Models\User;
 use App\Models\LeadMeasure;
 use Database\Seeders\WigProgressSeeder;
@@ -9,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Wig extends Model
 {
+    use AuditableModel;
     protected $fillable = [
         'judul_wig',
         'deskripsi_wig',

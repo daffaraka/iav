@@ -4,13 +4,14 @@ namespace App\Http\Controllers\AQR;
 
 use App\Http\Controllers\Controller;
 use App\Mail\TiketCreatedMail;
-use App\Mail\TiketDisposisiMail;
-use App\Mail\TiketNotifAdminMail;
 use App\Mail\TiketResponMail;
 use App\Models\ProgresTiket;
 use App\Models\Tiket;
 use App\Models\User;
 use App\Notifications\TiketNotification;
+use App\Services\AqrAutoForwardService;
+use App\Services\Audit\AuditTrailService;
+use App\Services\NotificationDispatcher;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
@@ -73,13 +74,15 @@ class TiketController extends Controller
         $unit = $user->unit;
 
         $data['title'] = 'Manajemen Tiket AQR';
-        $query = Tiket::with(['first_pic', 'pic', 'option'])->latest();
+        $query = Tiket::with(['first_pic', 'pic', 'option', 'watchers.user', 'autoForwardedBy'])->latest();
 
         if ($user->hasAnyRole(['super-admin', 'admin', 'humas'])) {
             $data['data'] = $query->get();
         } elseif ($user->hasAnyRole(['kepala-sekolah', 'kepala-tata-usaha', 'kepala-psikolog'])) {
             $kategoriPics = $this->getKategoriPicByRoles();
-            $query->where('lokasi_sekolah', $unit);
+            if ($unit !== 'BPS') {
+                $query->where('lokasi_sekolah', $unit);
+            }
 
             if (!empty($kategoriPics)) {
                 $query->whereHas('option', function ($q) use ($kategoriPics) {
@@ -88,7 +91,10 @@ class TiketController extends Controller
             }
             $data['data'] = $query->get();
         } else {
-            $query->where('pic_id', $user->id);
+            $query->where(function ($q) use ($user) {
+                $q->where('pic_id', $user->id)
+                    ->orWhereHas('watchers', fn ($w) => $w->where('user_id', $user->id));
+            });
             $data['data'] = $query->get();
         }
 
@@ -140,27 +146,17 @@ class TiketController extends Controller
             }
         }
 
-        // 1a. Email ke pengirim
+        // 1a. Email konfirmasi ke pengirim (pelapor publik / non-user)
         if ($tiket->email) {
             Mail::to($tiket->email)->queue(new TiketCreatedMail($tiket));
         }
 
-        // 1b. Email ke admin_humas (gate 1) jika sudah di-assign
-        if ($tiket->admin_humas_id) {
-            $adminHumas = User::find($tiket->admin_humas_id);
-            if ($adminHumas?->email) {
-                Mail::to($adminHumas->email)->queue(new TiketNotifAdminMail($tiket));
-                $adminHumas->notify(new TiketNotification($tiket, 'Tiket baru masuk: ' . $tiket->judul_kendala, 'new'));
-            }
-        } else {
-            // Broadcast ke semua humas jika belum ada admin_humas
-            User::role('humas')->each(function ($user) use ($tiket) {
-                if ($user->email) {
-                    Mail::to($user->email)->queue(new TiketNotifAdminMail($tiket));
-                }
-                $user->notify(new TiketNotification($tiket, 'Tiket baru masuk: ' . $tiket->judul_kendala, 'new'));
-            });
-        }
+        // 1b. Notifikasi dual-channel (In-App + Email) ke Kepala TU / Kepala Sekolah / Psikolog sesuai jenis permasalahan
+        $dispatcher = app(NotificationDispatcher::class);
+        $newNotif = new TiketNotification($tiket, 'Tiket baru masuk: ' . $tiket->judul_kendala, 'new');
+
+        $receivers = $tiket->getProblemReceivers();
+        $dispatcher->sendToUsers($receivers, $newNotif, Auth::id());
 
         return redirect()->route('dashboard.aqr.tiket.index')
             ->with('success', 'Tiket berhasil dibuat dengan nomor: ' . $tiket->no_tiket);
@@ -200,6 +196,8 @@ class TiketController extends Controller
 
     public function update(Request $request, $id)
     {
+        $tiket = Tiket::findOrFail($id);
+        $dispatcher = app(NotificationDispatcher::class);
 
         // Handle forward action
         if ($request->action == 'forward') {
@@ -217,63 +215,77 @@ class TiketController extends Controller
             ProgresTiket::create([
                 'tiket_id' => $tiket->id,
                 'penanganan' => 'Tiket diteruskan ke ' . ($validated['forward_type'] == 'kepala-sekolah' ? 'Kepala Sekolah' : 'Kepala TU') .
-                               ($validated['catatan'] ? '. Catatan: ' . $validated['catatan'] : ''),
+                    ($validated['catatan'] ? '. Catatan: ' . $validated['catatan'] : ''),
                 'status' => 'Proses',
                 'direspon_at' => now()
             ]);
 
+            $dispatcher->sendToUser(
+                User::find($validated['pic_id']),
+                new TiketNotification($tiket, 'Tiket diteruskan ke Anda: ' . $tiket->judul_kendala, 'disposisi'),
+                Auth::id()
+            );
+
             return redirect()->back()->with('success', 'Tiket berhasil diteruskan');
         }
 
-        $tiket = Tiket::find($id);
-
 
         // dd($request->all());
-        if (Auth::user()->hasAnyRole(['super-admin', 'admin', 'humas', 'tata-usaha', 'kepala-sekolah', 'kepala-tata-usaha', 'staff','guru','wali-kelas', 'wakakur', 'wakasis', 'psikolog']) || Auth::id() === $tiket->pic_id) {
+        if (Auth::user()->hasAnyRole(['super-admin', 'admin', 'humas', 'tata-usaha', 'kepala-sekolah', 'kepala-tata-usaha', 'kepala-psikolog', 'staff', 'guru', 'wali-kelas', 'wakakur', 'wakasis', 'psikolog']) || Auth::id() === $tiket->pic_id) {
 
             $oldPicId = $tiket->pic_id;
+            $oldStatus = $tiket->status;
 
             if ($tiket->pengirim == 'Masyarakat Umum') {
                 if (Auth::user()->hasAnyRole(['super-admin', 'admin', 'humas'])) {
                     $tiket->update([
                         'status' => 'Proses',
+                        'waktu_proses' => $tiket->waktu_proses ?? now(),
                         'departemen' => $request->departemen,
                         'admin_humas_id' => Auth::user()->id,
                         'pic_id' => Auth::user()->id,
                     ]);
                 }
             } else {
-                if (($tiket->status == 'New' || $request->has('pic_menanggapi')) && Auth::user()->hasAnyRole(['super-admin', 'admin', 'humas', 'tata-usaha', 'kepala-sekolah', 'kepala-tata-usaha'])) {
+                if (($tiket->status == 'New' || $request->has('pic_menanggapi')) && Auth::user()->hasAnyRole(['super-admin', 'admin', 'humas', 'tata-usaha', 'kepala-sekolah', 'kepala-tata-usaha', 'kepala-psikolog', 'psikolog'])) {
                     $tiket->update([
                         'status' => 'Proses',
+                        'waktu_proses' => $tiket->waktu_proses ?? now(),
                         'departemen' => $request->departemen,
                         'admin_humas_id' => $tiket->admin_humas_id ?: Auth::user()->id,
-                        'pic_id' => $request->pic_menanggapi,
+                        'pic_id' => $request->pic_menanggapi ?: $tiket->pic_id,
                     ]);
                 }
             }
 
             $tiket->refresh();
 
-            // 1b. Email ke admin_humas jika baru di-assign
-            if (!$tiket->wasRecentlyCreated && $tiket->admin_humas_id == Auth::user()->id) {
-                $adminHumas = Auth::user();
-                if ($adminHumas->email) {
-                    Mail::to($adminHumas->email)->queue(new TiketNotifAdminMail($tiket));
-                }
-                $adminHumas->notify(new TiketNotification($tiket, 'Tiket ditugaskan ke Anda: ' . $tiket->judul_kendala, 'new'));
+            // 1b. Notifikasi ke admin_humas jika baru di-assign (hindari kirim ke diri sendiri)
+            if (!$tiket->wasRecentlyCreated && $tiket->admin_humas_id) {
+                $dispatcher->sendToUser(
+                    User::find($tiket->admin_humas_id),
+                    new TiketNotification($tiket, 'Tiket ditugaskan ke Anda: ' . $tiket->judul_kendala, 'new'),
+                    Auth::id()
+                );
             }
 
-            // 1c. Email ke pic jika pic berubah (disposisi)
+            // 1c. Notifikasi ke pic jika pic berubah (disposisi)
             if ($tiket->pic_id && $tiket->pic_id != $oldPicId) {
-                $pic = User::find($tiket->pic_id);
-                if ($pic?->email) {
-                    Mail::to($pic->email)->queue(new TiketDisposisiMail($tiket));
-                }
-                $pic?->notify(new TiketNotification($tiket, 'Tiket didisposisikan ke Anda: ' . $tiket->judul_kendala, 'disposisi'));
+                $dispatcher->sendToUser(
+                    User::find($tiket->pic_id),
+                    new TiketNotification($tiket, 'Tiket didisposisikan ke Anda: ' . $tiket->judul_kendala, 'disposisi'),
+                    Auth::id()
+                );
             }
 
             if ($request->filled('penanganan')) {
+                if ($tiket->status === 'New') {
+                    $tiket->update([
+                        'status' => 'Proses',
+                        'waktu_proses' => $tiket->waktu_proses ?? now(),
+                    ]);
+                }
+
                 if ($request->hasFile('fotopengerjaan')) {
                     $file = $request->file('fotopengerjaan');
                     $fileName = $file->getClientOriginalName();
@@ -293,11 +305,26 @@ class TiketController extends Controller
                     Mail::to($tiket->email)->queue(new TiketResponMail($tiket, $request->penanganan));
                 }
 
-                // Notifikasi ke admin_humas bahwa pic sudah merespon
-                if ($tiket->admin_humas_id) {
-                    $adminHumas = User::find($tiket->admin_humas_id);
-                    $adminHumas?->notify(new TiketNotification($tiket, 'PIC telah memberikan respon pada tiket: ' . $tiket->no_tiket, 'respon'));
-                }
+                // Notifikasi dual-channel ke admin_humas & PIC bahwa ada respon baru
+                $dispatcher->sendToUsers(
+                    [User::find($tiket->admin_humas_id), User::find($tiket->pic_id)],
+                    new TiketNotification($tiket, 'Respon baru pada tiket ' . $tiket->no_tiket . ': ' . $request->penanganan, 'respon'),
+                    Auth::id()
+                );
+
+                app(AqrAutoForwardService::class)->notifyWatchersOnLifecycle(
+                    $tiket,
+                    $oldStatus === 'New' ? 'proses' : 'respon',
+                    'Tiket ' . $tiket->no_tiket . ' mulai ditanggapi oleh ' . Auth::user()->name . ': ' . $request->penanganan,
+                    Auth::id()
+                );
+            } elseif ($oldStatus === 'New' && $tiket->status === 'Proses') {
+                app(AqrAutoForwardService::class)->notifyWatchersOnLifecycle(
+                    $tiket,
+                    'proses',
+                    'Tiket ' . $tiket->no_tiket . ' mulai diproses oleh ' . Auth::user()->name . '.',
+                    Auth::id()
+                );
             }
 
             return redirect()->back()
@@ -320,6 +347,15 @@ class TiketController extends Controller
     public function deleteAll()
     {
         $count = Tiket::count();
+
+        app(AuditTrailService::class)->log(
+            module: 'aqr_tiket',
+            event: 'tickets_truncated',
+            description: "Menghapus seluruh data tiket AQR ({$count} tiket)",
+            properties: ['affected_count' => $count],
+            severity: 'critical'
+        );
+
         Tiket::truncate();
 
         return redirect()->route('dashboard.aqr.tiket.index')
@@ -347,10 +383,16 @@ class TiketController extends Controller
         ProgresTiket::create([
             'tiket_id' => $tiket->id,
             'penanganan' => 'Tiket diteruskan ke ' . ($validated['forward_type'] == 'kepala-sekolah' ? 'Kepala Sekolah' : 'Kepala TU') .
-                           ($validated['catatan'] ? '. Catatan: ' . $validated['catatan'] : ''),
+                ($validated['catatan'] ? '. Catatan: ' . $validated['catatan'] : ''),
             'status' => 'Proses',
             'direspon_at' => now()
         ]);
+
+        app(NotificationDispatcher::class)->sendToUser(
+            User::find($validated['pic_id']),
+            new TiketNotification($tiket, 'Tiket diteruskan ke Anda: ' . $tiket->judul_kendala, 'disposisi'),
+            Auth::id()
+        );
 
         return redirect()->back()->with('success', 'Tiket berhasil diteruskan');
     }
@@ -363,6 +405,19 @@ class TiketController extends Controller
             'waktu_proses' => now(),
         ]);
 
+        app(NotificationDispatcher::class)->sendToUsers(
+            [User::find($tiket->admin_humas_id), User::find($tiket->pic_id)],
+            new TiketNotification($tiket, 'Tiket ' . $tiket->no_tiket . ' mulai diproses.', 'proses'),
+            Auth::id()
+        );
+
+        app(AqrAutoForwardService::class)->notifyWatchersOnLifecycle(
+            $tiket,
+            'proses',
+            'Tiket ' . $tiket->no_tiket . ' mulai diproses oleh ' . Auth::user()->name . '.',
+            Auth::id()
+        );
+
         return redirect()->back()->with('success', 'Tiket berhasil diproses');
     }
 
@@ -373,6 +428,19 @@ class TiketController extends Controller
             'status' => 'Selesai',
             'waktu_close' => now(),
         ]);
+
+        app(NotificationDispatcher::class)->sendToUsers(
+            [User::find($tiket->admin_humas_id), User::find($tiket->pic_id)],
+            new TiketNotification($tiket, 'Tiket ' . $tiket->no_tiket . ' telah diselesaikan.', 'selesai'),
+            Auth::id()
+        );
+
+        app(AqrAutoForwardService::class)->notifyWatchersOnLifecycle(
+            $tiket,
+            'selesai',
+            'Tiket ' . $tiket->no_tiket . ' telah diselesaikan oleh ' . Auth::user()->name . '.',
+            Auth::id()
+        );
 
         return redirect()->back()->with('success', 'Tiket berhasil diselesaikan');
     }

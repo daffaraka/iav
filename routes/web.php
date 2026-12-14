@@ -140,6 +140,7 @@ Route::middleware('auth')->group(function () {
     Route::prefix('audit-log')->name('audit-log.')->group(function () {
         Route::get('/', [\App\Http\Controllers\NewMigration\AuditLogController::class, 'index'])->name('index');
         Route::get('/export', [\App\Http\Controllers\NewMigration\AuditLogController::class, 'export'])->name('export');
+        Route::post('/client-event', [\App\Http\Controllers\NewMigration\ClientAuditLogController::class, 'store'])->name('client-event');
     });
 
 

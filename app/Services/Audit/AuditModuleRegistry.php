@@ -14,6 +14,17 @@ final class AuditModuleRegistry
     public const SEVERITY_WARNING = 'warning';
     public const SEVERITY_CRITICAL = 'critical';
 
+    public const CATEGORY_ACTIVITY = 'activity';
+    public const CATEGORY_VALIDATION = 'validation';
+    public const CATEGORY_ERROR = 'error';
+
+    /** @var array<string, string> */
+    public const CATEGORIES = [
+        self::CATEGORY_ACTIVITY => 'Aktivitas & Data',
+        self::CATEGORY_VALIDATION => 'Validasi & Upload',
+        self::CATEGORY_ERROR => 'Error Sistem & Frontend',
+    ];
+
     /** @var array<string, string> */
     public const MODULES = [
         'auth' => 'Auth & Keamanan',
@@ -26,6 +37,8 @@ final class AuditModuleRegistry
         'siswa_sql_generator' => 'Generator SQL Siswa',
         'penjemputan' => 'Penjemputan & QR',
         'sdm_budaya' => 'Rekrutmen & Avicenna Way',
+        'operasional' => 'Operasional & Ekspor',
+        'frontend' => 'Frontend Browser (React)',
         'system' => 'Sistem',
     ];
 
@@ -71,6 +84,7 @@ final class AuditModuleRegistry
         'sql_source_uploaded' => 'Upload Sumber SQL Siswa',
         'sql_rebuilt' => 'Rebuild SQL Siswa',
         'sql_downloaded' => 'Unduh File SQL Siswa',
+        'normalized_exported' => 'Ekspor Data Siswa (CSV/XLSX)',
         'anomalies_downloaded' => 'Unduh Laporan Anomali Siswa',
         'qr_pickup_scanned' => 'Scan QR Penjemputan',
         'satpam_confirm_arrival' => 'Satpam Konfirmasi Kedatangan',
@@ -81,6 +95,16 @@ final class AuditModuleRegistry
         'daily_pickup_reset' => 'Reset Penjemputan Harian',
         'aw_batch_saved' => 'Simpan Batch Avicenna Way',
         'notification_pref_updated' => 'Update Preferensi Notifikasi',
+        'validation_failed' => 'Validasi Form Gagal',
+        'upload_failed' => 'Upload File / Gambar Gagal',
+        'upload_too_large' => 'Ukuran Upload Terlalu Besar (413)',
+        'http_error' => 'Error Akses / Server (HTTP)',
+        'client_js_error' => 'Error JavaScript Browser',
+        'client_react_crash' => 'Crash Komponen React',
+        'client_network_error' => 'Gagal Koneksi / Request Browser',
+        'client_upload_rejected' => 'Upload Ditolak di Browser',
+        'controller_mutation' => 'Aksi Perubahan Controller',
+        'file_exported' => 'Ekspor / Unduh File',
     ];
 
     /** @var array<int, string> */
@@ -165,11 +189,41 @@ final class AuditModuleRegistry
     public static function defaultSeverityForEvent(string $event): string
     {
         return match ($event) {
-            'tickets_truncated', 'lockout', 'account_deleted' => self::SEVERITY_CRITICAL,
+            'tickets_truncated', 'lockout', 'account_deleted', 'client_react_crash' => self::SEVERITY_CRITICAL,
             'deleted', 'login_failed', 'roles_synced', 'permissions_synced',
-            'direct_permissions_updated', 'sql_downloaded', 'daily_pickup_reset' => self::SEVERITY_WARNING,
+            'direct_permissions_updated', 'sql_downloaded', 'daily_pickup_reset',
+            'validation_failed', 'upload_failed', 'upload_too_large', 'http_error',
+            'client_js_error', 'client_network_error', 'client_upload_rejected' => self::SEVERITY_WARNING,
             default => self::SEVERITY_INFO,
         };
+    }
+
+    public static function resolveCategoryForEvent(string $event, string $module = ''): string
+    {
+        if (in_array($event, [
+            'validation_failed',
+            'upload_failed',
+            'upload_too_large',
+            'client_upload_rejected',
+        ], true)) {
+            return self::CATEGORY_VALIDATION;
+        }
+
+        if (in_array($event, [
+            'http_error',
+            'client_js_error',
+            'client_react_crash',
+            'client_network_error',
+        ], true) || $module === 'frontend') {
+            return self::CATEGORY_ERROR;
+        }
+
+        return self::CATEGORY_ACTIVITY;
+    }
+
+    public static function categoryLabel(?string $category): string
+    {
+        return self::CATEGORIES[$category ?? self::CATEGORY_ACTIVITY] ?? 'Aktivitas & Data';
     }
 
     public static function moduleLabel(string $module): string

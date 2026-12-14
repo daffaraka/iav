@@ -70,6 +70,7 @@ class AuditHumanizerService
         'include_timestamps' => 'Sertakan Timestamps',
         'tahun_ajaran' => 'Tahun Ajaran',
         'status_siswa' => 'Status Siswa',
+        'export_format' => 'Format Keluaran',
     ];
 
     /** @var array<string, array{label: string, badge: string}> */
@@ -116,10 +117,12 @@ class AuditHumanizerService
                 'causer_id' => $log->causer_id,
             ],
             'human' => [
+                'category' => (string) ($log->category ?: AuditModuleRegistry::CATEGORY_ACTIVITY),
+                'category_label' => AuditModuleRegistry::categoryLabel($log->category),
                 'module_label' => AuditModuleRegistry::moduleLabel((string) $log->module),
                 'event_label' => AuditModuleRegistry::eventLabel($log->event),
                 'summary' => $this->buildHumanSummary($log, $actorName, $diffRows, $properties),
-                'change_summary' => $this->buildChangeSummaryText($diffRows),
+                'change_summary' => $this->buildChangeSummaryText($diffRows, $properties),
                 'device_summary' => $this->buildDeviceSummary($log, $networkScope),
                 'network_label' => $this->networkScopeLabel($networkScope),
                 'severity_label' => $severityMeta['label'],
@@ -262,10 +265,28 @@ class AuditHumanizerService
 
     /**
      * @param  array<int, array{field: string, label: string, old: string, new: string}>  $diffRows
+     * @param  array<string, mixed>  $properties
      */
-    private function buildChangeSummaryText(array $diffRows): string
+    private function buildChangeSummaryText(array $diffRows, array $properties = []): string
     {
         if ($diffRows === []) {
+            if (! empty($properties['files']) && is_array($properties['files'])) {
+                $firstFile = $properties['files'][0] ?? null;
+                if (is_array($firstFile)) {
+                    $name = $firstFile['original_name'] ?? 'file';
+                    $size = $firstFile['size_human'] ?? '';
+                    return trim("File: {$name} ({$size})");
+                }
+            }
+
+            if (! empty($properties['failed_fields']) && is_array($properties['failed_fields'])) {
+                return 'Kolom gagal: ' . implode(', ', array_slice($properties['failed_fields'], 0, 3));
+            }
+
+            if (! empty($properties['status_code'])) {
+                return 'HTTP ' . $properties['status_code'];
+            }
+
             return '-';
         }
 

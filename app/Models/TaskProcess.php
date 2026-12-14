@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Traits\AuditableModel;
+
 use Illuminate\Database\Eloquent\Model;
 
 class TaskProcess extends Model
 {
+    use AuditableModel;
     protected $fillable = [
         'lead_measure_id',
         'nama_tugas',

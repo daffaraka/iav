@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Traits\AuditableModel;
+
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 
 class Departement extends Model
 {
+    use AuditableModel;
     protected $fillable =
     [
         'nama_dept',

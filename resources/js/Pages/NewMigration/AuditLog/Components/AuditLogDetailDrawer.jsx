@@ -126,6 +126,52 @@ export default function AuditLogDetailDrawer({ record, defaultTab = 'human', onC
                                 </p>
                             )}
                         </div>
+
+                        {(developer.properties?.validation_errors || developer.properties?.files?.length > 0) && (
+                            <div className="space-y-3">
+                                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                    Detail Validasi & File Upload
+                                </h3>
+                                {developer.properties?.validation_errors && (
+                                    <div className="bg-amber-50/70 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-3 space-y-1.5 text-xs">
+                                        {Object.entries(developer.properties.validation_errors).map(([field, messages]) => (
+                                            <div key={field}>
+                                                <span className="font-semibold text-amber-900 dark:text-amber-300">{field}:</span>{' '}
+                                                <span className="text-amber-800 dark:text-amber-200">
+                                                    {Array.isArray(messages) ? messages.join(', ') : String(messages)}
+                                                </span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                                {Array.isArray(developer.properties?.files) && developer.properties.files.length > 0 && (
+                                    <div className="overflow-x-auto border border-surface-200 dark:border-slate-700 rounded-xl">
+                                        <table className="w-full text-xs text-left">
+                                            <thead className="bg-surface-50 dark:bg-surface-900 text-slate-500 dark:text-slate-400">
+                                                <tr>
+                                                    <th className="px-3 py-2">Kolom</th>
+                                                    <th className="px-3 py-2">Nama File</th>
+                                                    <th className="px-3 py-2">Ukuran / Tipe</th>
+                                                    <th className="px-3 py-2">Status Upload</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody className="divide-y divide-surface-100 dark:divide-slate-700/60">
+                                                {developer.properties.files.map((file, idx) => (
+                                                    <tr key={idx}>
+                                                        <td className="px-3 py-2 font-mono">{file.field}</td>
+                                                        <td className="px-3 py-2">{file.original_name}</td>
+                                                        <td className="px-3 py-2">{file.size_human} · {file.mime_type}</td>
+                                                        <td className="px-3 py-2 text-rose-600 dark:text-rose-400">
+                                                            {file.upload_error_label || (file.is_valid ? 'Valid' : 'Ditolak')}
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                )}
+                            </div>
+                        )}
                     </div>
                 ) : (
                     <div className="space-y-4">

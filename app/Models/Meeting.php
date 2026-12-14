@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Traits\AuditableModel;
+
 use Illuminate\Database\Eloquent\Model;
 
 class Meeting extends Model
 {
+    use AuditableModel;
     protected $fillable = [
         'meeting_name',
         'meeting_description',

@@ -1,10 +1,13 @@
 <?php
 namespace App\Models\NewMigration;
+
+use App\Traits\AuditableModel;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class ProgramKerja extends Model
 {
+    use AuditableModel;
     use SoftDeletes;
     protected $guarded = [];
 

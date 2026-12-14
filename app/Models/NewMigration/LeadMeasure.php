@@ -2,11 +2,14 @@
 
 namespace App\Models\NewMigration;
 
+use App\Traits\AuditableModel;
+
 use Illuminate\Database\Eloquent\Model;
 use App\Models\KategoriProgramKerja;
 
 class LeadMeasure extends Model
 {
+    use AuditableModel;
     protected $table = 'lead_measures';
 
     protected $fillable = [

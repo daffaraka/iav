@@ -61,10 +61,12 @@ class AuditTrailService
         ?string $severity = null,
         ?Model $causer = null,
         array $changes = [],
-        ?string $batchKey = null
+        ?string $batchKey = null,
+        ?string $category = null
     ): ?AuditLog {
         try {
             $resolvedSeverity = $severity ?: AuditModuleRegistry::defaultSeverityForEvent($event);
+            $resolvedCategory = $category ?: AuditModuleRegistry::resolveCategoryForEvent($event, $module);
             $resolvedBatch = $batchKey ?? $this->currentBatchKey;
             $actor = $causer ?? Auth::user();
 
@@ -73,8 +75,9 @@ class AuditTrailService
                 ->event($event)
                 ->withProperties(AuditModuleRegistry::redactArray($properties))
                 ->withChanges(AuditModuleRegistry::redactArray($changes))
-                ->tap(function (Model $activity) use ($module, $resolvedSeverity, $resolvedBatch): void {
+                ->tap(function (Model $activity) use ($module, $resolvedSeverity, $resolvedCategory, $resolvedBatch): void {
                     $activity->setAttribute('module', $module);
+                    $activity->setAttribute('category', $resolvedCategory);
                     $activity->setAttribute('severity', $resolvedSeverity);
                     if ($resolvedBatch !== null) {
                         $activity->setAttribute('batch_key', $resolvedBatch);

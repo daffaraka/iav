@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\Audit\AuditTrailService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
@@ -80,7 +81,21 @@ class UserController extends Controller
             $request->validate([
                 'direct_permission' => 'nullable|array',
             ]);
+            $beforePerms = $user->getDirectPermissions()->pluck('name')->values()->all();
             $user->syncPermissions($request->input('direct_permission', []));
+            $afterPerms = $user->fresh()->getDirectPermissions()->pluck('name')->values()->all();
+
+            app(AuditTrailService::class)->log(
+                module: 'iam',
+                event: 'direct_permissions_updated',
+                description: "Memperbarui izin langsung user ({$user->name})",
+                subject: $user,
+                changes: [
+                    'old' => ['direct_permissions' => $beforePerms],
+                    'attributes' => ['direct_permissions' => $afterPerms],
+                ]
+            );
+
             return redirect()->route('user.edit', $id)
                 ->with('success', 'Permissions user berhasil diupdate');
         }
@@ -105,8 +120,23 @@ class UserController extends Controller
             unset($validated['password']);
         }
 
+        $beforeRoles = $user->getRoleNames()->values()->all();
         $user->update($validated);
         $user->syncRoles($validated['roles']);
+        $afterRoles = $user->fresh()->getRoleNames()->values()->all();
+
+        if ($beforeRoles !== $afterRoles) {
+            app(AuditTrailService::class)->log(
+                module: 'iam',
+                event: 'roles_synced',
+                description: "Menyesuaikan role user ({$user->name})",
+                subject: $user,
+                changes: [
+                    'old' => ['roles' => $beforeRoles],
+                    'attributes' => ['roles' => $afterRoles],
+                ]
+            );
+        }
 
         return redirect()->route('user.index')
             ->with('success', 'User berhasil diupdate');

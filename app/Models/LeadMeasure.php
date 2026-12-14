@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Traits\AuditableModel;
+
 use App\Models\TaskProcess;
 use Illuminate\Database\Eloquent\Model;
 
 class LeadMeasure extends Model
 {
+    use AuditableModel;
     protected $fillable = [
         'wig_id',
         'judul_lead',

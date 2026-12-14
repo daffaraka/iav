@@ -40,6 +40,7 @@ class AuditLogController extends Controller
         $baseQuery = $this->buildScopedQuery($user, $canViewAllUnits);
 
         $stats = $this->buildStats(clone $baseQuery);
+        $categoryCounts = $this->buildCategoryCounts(clone $baseQuery);
 
         $filteredQuery = $this->applyFilters(clone $baseQuery, $filters);
         $sortColumn = in_array($filters['sort'], self::SORTABLE_COLUMNS, true) ? $filters['sort'] : 'created_at';
@@ -56,6 +57,7 @@ class AuditLogController extends Controller
         return Inertia::render('NewMigration/AuditLog/AuditLogIndex', [
             'logs' => $logs,
             'stats' => $stats,
+            'categoryCounts' => $categoryCounts,
             'filters' => $filters,
             'filterOptions' => $this->buildFilterOptions($canViewAllUnits, $user),
             'permissions' => [
@@ -157,6 +159,7 @@ class AuditLogController extends Controller
     private function extractFilters(Request $request, bool $canViewAllUnits): array
     {
         return [
+            'category' => trim((string) $request->input('category', 'all')) ?: 'all',
             'search' => trim((string) $request->input('search', '')),
             'module' => trim((string) $request->input('module', '')),
             'severity' => trim((string) $request->input('severity', '')),
@@ -206,6 +209,10 @@ class AuditLogController extends Controller
         }
 
         return $query
+            ->when(
+                $filters['category'] !== '' && $filters['category'] !== 'all',
+                fn (Builder $q) => $q->where('category', $filters['category'])
+            )
             ->when($filters['module'] !== '', fn (Builder $q) => $q->where('module', $filters['module']))
             ->when($filters['severity'] !== '', fn (Builder $q) => $q->where('severity', $filters['severity']))
             ->when($filters['device_type'] !== '', fn (Builder $q) => $q->where('device_type', $filters['device_type']))
@@ -249,6 +256,28 @@ class AuditLogController extends Controller
             'unique_ips_today' => $uniqueIpsToday,
             'top_module_label' => $topModuleRow ? AuditModuleRegistry::moduleLabel((string) $topModuleRow->module) : 'Belum Ada Data',
             'top_module_count' => (int) ($topModuleRow->total ?? 0),
+        ];
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    private function buildCategoryCounts(Builder $baseQuery): array
+    {
+        $grouped = (clone $baseQuery)
+            ->select('category', DB::raw('COUNT(*) as total'))
+            ->groupBy('category')
+            ->pluck('total', 'category');
+
+        $activity = (int) ($grouped[AuditModuleRegistry::CATEGORY_ACTIVITY] ?? 0);
+        $validation = (int) ($grouped[AuditModuleRegistry::CATEGORY_VALIDATION] ?? 0);
+        $error = (int) ($grouped[AuditModuleRegistry::CATEGORY_ERROR] ?? 0);
+
+        return [
+            'all' => $activity + $validation + $error,
+            AuditModuleRegistry::CATEGORY_ACTIVITY => $activity,
+            AuditModuleRegistry::CATEGORY_VALIDATION => $validation,
+            AuditModuleRegistry::CATEGORY_ERROR => $error,
         ];
     }
 
