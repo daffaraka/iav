@@ -38,7 +38,7 @@ export default function Topbar({ isSidebarOpen, setIsSidebarOpen }) {
             className={clsx(
                 'h-16 flex items-center justify-between px-4 lg:px-8 shadow-md z-30 transition-colors duration-300 relative',
                 isDev
-                    ? 'bg-indigo-100/90 dark:bg-indigo-950 border-b-2 border-indigo-500 dark:border-indigo-400'
+                    ? 'bg-indigo-100/90 dark:bg-indigo-950 border-b-2 border-indigo-500 dark:border-indigo-800/80'
                     : 'bg-white dark:bg-surface-800 border-b border-slate-200 dark:border-surface-700'
             )}
         >

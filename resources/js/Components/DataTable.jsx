@@ -9,7 +9,7 @@ import {
 } from '@tanstack/react-table';
 import Skeleton from './Skeleton';
 
-export default function DataTable({ columns, data, searchable = true, loading = false, onRowClick = null, toolbarFilter = null }) {
+export default function DataTable({ columns, data, searchable = true, searchPlaceholder = 'Cari data...', loading = false, onRowClick = null, toolbarFilter = null }) {
   const [globalFilter, setGlobalFilter] = useState('');
   const [pagination, setPagination] = useState({
     pageIndex: 0,
@@ -22,6 +22,7 @@ export default function DataTable({ columns, data, searchable = true, loading = 
       {
         id: 'index',
         header: '#',
+        enableSorting: false,
         cell: (info) => {
           return info.row.index + 1;
         },
@@ -96,7 +97,7 @@ export default function DataTable({ columns, data, searchable = true, loading = 
                   type="text"
                   value={globalFilter ?? ''}
                   onChange={(e) => setGlobalFilter(e.target.value)}
-                  placeholder="Cari data..."
+                  placeholder={searchPlaceholder}
                   className="pl-10 w-full border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-900 text-slate-700 dark:text-slate-300 rounded-xl text-sm focus:ring-brand-500 focus:border-brand-500 transition-shadow shadow-sm"
                 />
               </div>
@@ -116,23 +117,50 @@ export default function DataTable({ columns, data, searchable = true, loading = 
             <thead className="bg-surface-50 dark:bg-surface-900/50 border-b border-surface-200 dark:border-surface-700 text-slate-600 dark:text-slate-300">
               {table.getHeaderGroups().map((headerGroup) => (
                 <tr key={headerGroup.id}>
-                  {headerGroup.headers.map((header) => (
-                    <th
-                      key={header.id}
-                      onClick={header.column.getToggleSortingHandler()}
-                      className={`px-6 py-4 font-semibold ${
-                        header.column.getCanSort() ? 'cursor-pointer select-none hover:bg-surface-100 dark:hover:bg-surface-800 transition-colors' : ''
-                      }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        {flexRender(header.column.columnDef.header, header.getContext())}
-                        {{
-                          asc: <i className="ph ph-caret-up text-brand-500"></i>,
-                          desc: <i className="ph ph-caret-down text-brand-500"></i>,
-                        }[header.column.getIsSorted()] ?? null}
-                      </div>
-                    </th>
-                  ))}
+                  {headerGroup.headers.map((header) => {
+                    const canSort = header.column.getCanSort();
+                    const sortState = header.column.getIsSorted();
+                    const sortTooltip = !canSort
+                      ? undefined
+                      : sortState === 'asc'
+                        ? 'Sedang diurutkan Naik (A–Z) • Klik untuk Urutkan Turun (Z–A)'
+                        : sortState === 'desc'
+                          ? 'Sedang diurutkan Turun (Z–A) • Klik untuk reset urutan'
+                          : 'Klik untuk mengurutkan kolom ini (Naik / A–Z)';
+
+                    return (
+                      <th
+                        key={header.id}
+                        onClick={canSort ? header.column.getToggleSortingHandler() : undefined}
+                        title={sortTooltip}
+                        aria-sort={
+                          !canSort
+                            ? undefined
+                            : sortState === 'asc'
+                              ? 'ascending'
+                              : sortState === 'desc'
+                                ? 'descending'
+                                : 'none'
+                        }
+                        className={`px-6 py-4 font-semibold ${
+                          canSort ? 'cursor-pointer select-none hover:bg-surface-100 dark:hover:bg-surface-800 transition-colors group' : ''
+                        }`}
+                      >
+                        <div className="flex items-center gap-2">
+                          {flexRender(header.column.columnDef.header, header.getContext())}
+                          {canSort && (
+                            sortState === 'asc' ? (
+                              <i className="ph-duotone ph-sort-ascending text-brand-600 dark:text-brand-400 text-base shrink-0"></i>
+                            ) : sortState === 'desc' ? (
+                              <i className="ph-duotone ph-sort-descending text-brand-600 dark:text-brand-400 text-base shrink-0"></i>
+                            ) : (
+                              <i className="ph-duotone ph-arrows-down-up text-slate-400 dark:text-slate-500 group-hover:text-brand-500 text-sm shrink-0 transition-colors"></i>
+                            )
+                          )}
+                        </div>
+                      </th>
+                    );
+                  })}
                 </tr>
               ))}
             </thead>

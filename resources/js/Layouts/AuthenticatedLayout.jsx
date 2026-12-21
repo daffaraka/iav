@@ -116,7 +116,7 @@ export default function AuthenticatedLayout({ children }) {
     const mainMargin = isMobile ? 'ml-0' : (isSidebarOpen ? 'ml-64' : 'ml-20');
 
     return (
-        <div className="flex h-screen overflow-hidden bg-surface-50 dark:bg-surface-900 text-slate-800 dark:text-slate-200 font-sans antialiased selection:bg-brand-100 selection:text-brand-900 transition-colors duration-300">
+        <div className="flex h-screen overflow-hidden bg-surface-50 dark:bg-surface-950 text-slate-800 dark:text-slate-200 font-sans antialiased selection:bg-brand-100 selection:text-brand-900 transition-colors duration-300">
             <Sidebar 
                 isSidebarOpen={isSidebarOpen} 
                 isMobile={isMobile} 

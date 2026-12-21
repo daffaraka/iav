@@ -1,9 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, router, usePage } from '@inertiajs/react';
+import clsx from 'clsx';
 import NotificationItem from './NotificationItem';
+import { isDevEnvironment } from '../../utils/env';
 
 export default function NotificationBellDropdown() {
-    const { notifications } = usePage().props;
+    const { props } = usePage();
+    const { notifications } = props;
+    const isDev = isDevEnvironment(props);
     const unreadCount = notifications?.unread_count ?? 0;
     const recentItems = notifications?.recent ?? [];
 
@@ -37,7 +41,12 @@ export default function NotificationBellDropdown() {
                 type="button"
                 aria-label="Buka Notifikasi"
                 onClick={() => setIsOpen((prev) => !prev)}
-                className="relative p-2.5 text-slate-600 hover:text-brand-600 dark:text-slate-300 dark:hover:text-brand-400 transition-colors rounded-lg hover:bg-surface-100 dark:hover:bg-surface-700 bg-surface-50 dark:bg-surface-800 border border-surface-200 dark:border-surface-600 min-h-[42px] min-w-[42px] flex items-center justify-center"
+                className={clsx(
+                    'relative p-2.5 text-slate-500 hover:text-brand-600 dark:text-slate-400 dark:hover:text-brand-400 transition-colors rounded-xl border min-h-[42px] min-w-[42px] flex items-center justify-center',
+                    isDev
+                        ? 'bg-white/80 dark:bg-indigo-900/70 hover:bg-white dark:hover:bg-indigo-900 border-indigo-300 dark:border-indigo-700'
+                        : 'bg-surface-50 dark:bg-surface-800 hover:bg-surface-100 dark:hover:bg-surface-700 border-surface-200 dark:border-surface-600'
+                )}
             >
                 <i className="ph-duotone ph-bell text-xl"></i>
                 {unreadCount > 0 && (
