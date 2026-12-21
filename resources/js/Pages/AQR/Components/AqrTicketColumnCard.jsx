@@ -7,6 +7,7 @@ export default function AqrTicketColumnCard({
     statusLabel,
     href,
     headerClass,
+    dotClass = 'bg-white',
     linkClass,
     badgeClass,
     emptyIcon,
@@ -18,13 +19,13 @@ export default function AqrTicketColumnCard({
 
     return (
         <div
-            className={`bg-white dark:bg-surface-800 rounded-2xl border border-surface-100 dark:border-surface-700 shadow-soft overflow-hidden flex flex-col ${
+            className={`bg-white dark:bg-surface-800 rounded-2xl border border-surface-100 dark:border-surface-700/80 shadow-soft overflow-hidden flex flex-col ${
                 hasTickets ? 'max-h-[500px]' : ''
             }`}
         >
-            <div className={`p-4 border-b border-surface-100 dark:border-surface-700 ${headerClass} flex items-center justify-between sticky top-0 z-10`}>
+            <div className={`p-4 border-b border-surface-100 dark:border-surface-700/80 ${headerClass} flex items-center justify-between sticky top-0 z-10`}>
                 <h2 className="text-base font-bold text-white flex items-center">
-                    <span className="w-2 h-2 rounded-full bg-white mr-2"></span>
+                    <span className={`w-2 h-2 rounded-full ${dotClass} mr-2`}></span>
                     {title}
                 </h2>
                 <Link href={href} className={`text-xs ${linkClass} hover:text-white font-medium`}>
