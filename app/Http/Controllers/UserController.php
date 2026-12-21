@@ -13,9 +13,32 @@ class UserController extends Controller
 {
     public function index()
     {
-        $data['users'] = User::with('roles')->latest()->get();
-        $data['title'] = 'Manajemen User';
-        return Inertia::render('User/UserIndex', $data);
+        $users = User::with('roles')->latest()->get();
+
+        $totalUsers = $users->count();
+        $activeUsers = $users->filter(fn (User $user) => (bool) $user->is_active)->count();
+        $inactiveUsers = $totalUsers - $activeUsers;
+        $hrisManagedUsers = $users->filter(fn (User $user) => (bool) $user->is_hris_managed)->count();
+        $localUsers = $totalUsers - $hrisManagedUsers;
+        $unitCount = $users->pluck('unit')
+            ->filter(fn ($unit) => filled($unit))
+            ->unique()
+            ->count();
+        $roleAssignedUsers = $users->filter(fn (User $user) => $user->roles->isNotEmpty())->count();
+
+        return Inertia::render('User/UserIndex', [
+            'users' => $users,
+            'summary' => [
+                'total_users' => $totalUsers,
+                'active_users' => $activeUsers,
+                'inactive_users' => $inactiveUsers,
+                'hris_managed_users' => $hrisManagedUsers,
+                'local_users' => $localUsers,
+                'unit_count' => $unitCount,
+                'role_assigned_users' => $roleAssignedUsers,
+            ],
+            'title' => 'Manajemen User',
+        ]);
     }
 
     public function create()
