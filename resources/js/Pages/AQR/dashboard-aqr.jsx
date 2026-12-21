@@ -1,157 +1,90 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useMemo } from 'react';
 import { Head, Link } from '@inertiajs/react';
 import Chart from 'react-apexcharts';
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout';
 import { useTheme } from '../../Contexts/ThemeContext';
 import DataTable from '../../Components/DataTable';
 import { UnitBadge, JenjangBadge, RoleBadge } from '../../Components/TableBadges';
+import AqrSummaryCards from './Components/AqrSummaryCards';
+import AqrTicketColumnCard from './Components/AqrTicketColumnCard';
+import AqrChartCard from './Components/AqrChartCard';
+import {
+    buildLokasiDonutOptions,
+    buildMainChartOptions,
+    buildPengirimDonutOptions,
+    buildStatusDonutOptions,
+    hasBarSeriesData,
+    hasPieSeriesData
+} from './Components/aqrChartConfigs';
+
+const ALLOWED_NEW_TICKET_ROLES = [
+    'super-admin',
+    'kepala-tata-usaha',
+    'kepala-psikolog',
+    'humas',
+    'kepala-sekolah'
+];
+
+function formatDate(dateString) {
+    if (!dateString) return '-';
+    const date = new Date(dateString);
+    return new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }).format(date);
+}
+
 export default function Dashboard({
     stats,
-    latestTiket,
-    latestProses,
-    latestSelesai,
-    pieChartData,
-    barChartData,
-    weekLabels,
-    lokasiChartData,
-    typePengirimChart,
-    listPsikolog,
-    userRoles
+    latestTiket = [],
+    latestProses = [],
+    latestSelesai = [],
+    pieChartData = [],
+    barChartData = [],
+    weekLabels = [],
+    lokasiChartData = [],
+    typePengirimChart = [],
+    listPsikolog = [],
+    userRoles = []
 }) {
     const { isDarkMode } = useTheme();
 
-    // Check if user has roles that can see new tickets
     const canSeeNewTickets = useMemo(() => {
-        if (!userRoles) return false;
-        return userRoles.some(role => ['super-admin', 'kepala-tata-usaha', 'kepala-psikolog', 'humas', 'kepala-sekolah'].includes(role));
+        if (!Array.isArray(userRoles)) return false;
+        return userRoles.some((role) => ALLOWED_NEW_TICKET_ROLES.includes(role));
     }, [userRoles]);
 
-    // Trend Chart (Bar/Area Chart based on Weeks)
-    const mainChartOptions = {
-        chart: {
-            fontFamily: '"Plus Jakarta Sans", sans-serif',
-            toolbar: { show: false },
-            zoom: { enabled: false },
-            background: 'transparent',
-            foreColor: isDarkMode ? '#cbd5e1' : '#64748b'
-        },
-        theme: { mode: isDarkMode ? 'dark' : 'light' },
-        colors: [
-            '#3b82f6', '#10b981', '#f59e0b', '#ef4444',
-            '#8b5cf6', '#06b6d4', '#ec4899', '#14b8a6',
-            '#f97316', '#6366f1', '#64748b', '#84cc16'
-        ],
-        fill: {
-            type: 'solid',
-            opacity: 0.8
-        },
-        dataLabels: { enabled: false },
-        stroke: { curve: 'smooth', width: 2 },
-        xaxis: {
-            categories: weekLabels.map(w => `Minggu ke-${w}`),
-            axisBorder: { show: false },
-            axisTicks: { show: false }
-        },
-        grid: {
-            borderColor: isDarkMode ? '#334155' : '#f1f5f9',
-            strokeDashArray: 4,
-            yaxis: { lines: { show: true } },
-            xaxis: { lines: { show: false } },
-            padding: { top: 0, right: 0, bottom: 0, left: 10 }
-        },
-        yaxis: {
-            decimalsInFloat: 0,
-            forceNiceScale: true,
-            labels: {
-                formatter: (val) => Math.round(val)
-            }
-        },
-        legend: {
-            position: 'bottom',
-            horizontalAlign: 'center',
-            markers: { radius: 12 },
-            itemMargin: { horizontal: 10, vertical: 8 }
-        }
-    };
+    const hasBarData = useMemo(() => hasBarSeriesData(barChartData), [barChartData]);
+    const hasStatusData = useMemo(() => hasPieSeriesData(pieChartData), [pieChartData]);
+    const hasLokasiData = useMemo(() => hasPieSeriesData(lokasiChartData), [lokasiChartData]);
+    const hasPengirimData = useMemo(() => hasPieSeriesData(typePengirimChart), [typePengirimChart]);
 
-    // Mapping Status Distribution (Pie Chart)
-    const statusLabels = pieChartData.map(item => item.name);
-    const statusSeries = pieChartData.map(item => item.y);
+    const allTicketColumnsHaveData = useMemo(() => {
+        const hasNew = !canSeeNewTickets || (Array.isArray(latestTiket) && latestTiket.length > 0);
+        const hasProses = Array.isArray(latestProses) && latestProses.length > 0;
+        const hasSelesai = Array.isArray(latestSelesai) && latestSelesai.length > 0;
+        return hasNew && hasProses && hasSelesai;
+    }, [canSeeNewTickets, latestTiket, latestProses, latestSelesai]);
 
-    const donutChartOptions = {
-        labels: statusLabels,
-        chart: {
-            fontFamily: '"Plus Jakarta Sans", sans-serif',
-            background: 'transparent',
-            foreColor: isDarkMode ? '#cbd5e1' : '#64748b'
-        },
-        theme: { mode: isDarkMode ? 'dark' : 'light' },
-        colors: ['#3b82f6', '#f59e0b', '#10b981'], // Biru(Baru), Kuning/Oranye(Proses), Hijau(Selesai)
-        plotOptions: {
-            pie: {
-                donut: {
-                    size: '75%',
-                    labels: {
-                        show: true,
-                        name: { fontSize: '12px' },
-                        value: { fontSize: '24px', fontWeight: 700, color: isDarkMode ? '#f8fafc' : '#1e293b' },
-                        total: { show: true, showAlways: true, label: 'Total Tiket', fontSize: '14px' }
-                    }
-                }
-            }
-        },
-        dataLabels: { enabled: false },
-        stroke: { show: false },
-        legend: { show: false }
-    };
+    const mainChartOptions = useMemo(() => buildMainChartOptions(weekLabels, isDarkMode), [weekLabels, isDarkMode]);
+    const statusSeries = useMemo(() => pieChartData.map((item) => Number(item.y) || 0), [pieChartData]);
+    const statusDonutOptions = useMemo(
+        () => buildStatusDonutOptions(pieChartData.map((item) => item.name), isDarkMode),
+        [pieChartData, isDarkMode]
+    );
+    const lokasiSeries = useMemo(() => lokasiChartData.map((item) => Number(item.y) || 0), [lokasiChartData]);
+    const lokasiDonutOptions = useMemo(
+        () => buildLokasiDonutOptions(lokasiChartData.map((item) => item.name), isDarkMode),
+        [lokasiChartData, isDarkMode]
+    );
+    const pengirimSeries = useMemo(() => typePengirimChart.map((item) => Number(item.y) || 0), [typePengirimChart]);
+    const pengirimDonutOptions = useMemo(
+        () => buildPengirimDonutOptions(typePengirimChart.map((item) => item.name), isDarkMode),
+        [typePengirimChart, isDarkMode]
+    );
 
-    // Lokasi Chart
-    const lokasiDonutOptions = {
-        ...donutChartOptions,
-        labels: lokasiChartData ? lokasiChartData.map(d => d.name) : [],
-        colors: [
-            '#3b82f6', '#10b981', '#f59e0b', '#ef4444',
-            '#8b5cf6', '#06b6d4', '#ec4899', '#14b8a6',
-            '#f97316', '#6366f1', '#64748b', '#84cc16'
-        ],
-        legend: {
-            show: true,
-            position: 'bottom',
-            horizontalAlign: 'center',
-            itemMargin: { horizontal: 15, vertical: 8 }
-        },
-        plotOptions: { pie: { donut: { ...donutChartOptions.plotOptions.pie.donut, labels: { ...donutChartOptions.plotOptions.pie.donut.labels, total: { ...donutChartOptions.plotOptions.pie.donut.labels.total, label: 'Total' } } } } }
-    };
-
-    // Pengirim Chart
-    const pengirimDonutOptions = {
-        ...donutChartOptions,
-        labels: typePengirimChart ? typePengirimChart.map(d => d.name) : [],
-        colors: [
-            '#3b82f6', '#10b981', '#f59e0b', '#ef4444',
-            '#8b5cf6', '#06b6d4', '#ec4899', '#14b8a6'
-        ],
-        legend: {
-            show: true,
-            position: 'bottom',
-            horizontalAlign: 'center',
-            itemMargin: { horizontal: 15, vertical: 8 }
-        },
-        plotOptions: { pie: { donut: { ...donutChartOptions.plotOptions.pie.donut, labels: { ...donutChartOptions.plotOptions.pie.donut.labels, total: { ...donutChartOptions.plotOptions.pie.donut.labels.total, label: 'Total' } } } } }
-    };
-
-    const formatDate = (dateString) => {
-        if (!dateString) return '-';
-        const date = new Date(dateString);
-        return new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }).format(date);
-    };
-
-    // Data table columns for listPsikolog
     const psikologColumns = useMemo(() => [
         {
             id: 'nama_email',
             header: 'Nama & Email',
-            cell: info => {
+            cell: (info) => {
                 const p = info.row.original;
                 return (
                     <div>
@@ -164,17 +97,17 @@ export default function Dashboard({
         {
             accessorKey: 'unit',
             header: 'Unit',
-            cell: info => <UnitBadge unit={info.getValue()} />
+            cell: (info) => <UnitBadge unit={info.getValue()} />
         },
         {
             accessorKey: 'jenjang',
             header: 'Jenjang',
-            cell: info => <JenjangBadge jenjang={info.getValue()} />
+            cell: (info) => <JenjangBadge jenjang={info.getValue()} />
         },
         {
             accessorKey: 'roles',
             header: 'Roles',
-            cell: info => <RoleBadge roles={info.getValue()} />
+            cell: (info) => <RoleBadge roles={info.getValue()} />
         }
     ], []);
 
@@ -182,7 +115,6 @@ export default function Dashboard({
         <AuthenticatedLayout>
             <Head title="AQR Dashboard" />
 
-            {/* Page Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h1 className="text-2xl font-bold text-slate-800 dark:text-white tracking-tight">Dashboard AQR</h1>
@@ -199,220 +131,100 @@ export default function Dashboard({
                 </div>
             </div>
 
-            {/* Summary Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6 mt-6">
-                {/* 1. Tiket Baru */}
-                {canSeeNewTickets && (
-                    <div className="bg-white dark:bg-surface-800 p-6 rounded-2xl border border-surface-100 dark:border-surface-700 shadow-sm relative overflow-hidden group">
-                        <div className="absolute top-1/2 right-0 -translate-y-1/2 translate-x-1/4 w-32 h-32 bg-blue-400 dark:bg-blue-400/80 rounded-full opacity-80"></div>
-                        <div className="flex justify-between items-center relative z-10 h-full">
-                            <div>
-                                <p className="text-sm font-medium text-slate-500 dark:text-slate-400 mb-1">Tiket Baru</p>
-                                <h3 className="text-3xl font-bold text-slate-800 dark:text-white">{stats.new}</h3>
-                            </div>
-                            <div className="w-12 h-12 rounded-2xl bg-blue-100/50 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 flex items-center justify-center relative z-10 backdrop-blur-sm">
-                                <i className="ph ph-envelope-open text-2xl"></i>
-                            </div>
-                        </div>
-                    </div>
-                )}
-                {/* 2. Sedang Diproses */}
-                <div className="bg-white dark:bg-surface-800 p-6 rounded-2xl border border-surface-100 dark:border-surface-700 shadow-sm relative overflow-hidden group">
-                    <div className="absolute top-1/2 right-0 -translate-y-1/2 translate-x-1/4 w-32 h-32 bg-amber-400 dark:bg-amber-400/80 rounded-full opacity-80"></div>
-                    <div className="flex justify-between items-center relative z-10 h-full">
-                        <div>
-                            <p className="text-sm font-medium text-slate-500 dark:text-slate-400 mb-1">Sedang Diproses</p>
-                            <h3 className="text-3xl font-bold text-slate-800 dark:text-white">{stats.proses}</h3>
-                        </div>
-                        <div className="w-12 h-12 rounded-2xl bg-amber-100/50 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center relative z-10 backdrop-blur-sm">
-                            <i className="ph ph-clock text-2xl"></i>
-                        </div>
-                    </div>
-                </div>
-                {/* 3. Tiket Selesai */}
-                <div className="bg-white dark:bg-surface-800 p-6 rounded-2xl border border-surface-100 dark:border-surface-700 shadow-sm relative overflow-hidden group">
-                    <div className="absolute top-1/2 right-0 -translate-y-1/2 translate-x-1/4 w-32 h-32 bg-emerald-400 dark:bg-emerald-400/80 rounded-full opacity-80"></div>
-                    <div className="flex justify-between items-center relative z-10 h-full">
-                        <div>
-                            <p className="text-sm font-medium text-slate-500 dark:text-slate-400 mb-1">Tiket Selesai</p>
-                            <h3 className="text-3xl font-bold text-slate-800 dark:text-white">{stats.closed}</h3>
-                        </div>
-                        <div className="w-12 h-12 rounded-2xl bg-emerald-100/50 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center relative z-10 backdrop-blur-sm">
-                            <i className="ph ph-check-circle text-2xl"></i>
-                        </div>
-                    </div>
-                </div>
-                {/* 4. Total Tiket - warna berbeda (indigo/slate) */}
-                <div className="bg-gradient-to-br from-slate-800 to-slate-900 dark:from-surface-700 dark:to-surface-800 p-6 rounded-2xl border border-slate-700 dark:border-surface-600 shadow-sm relative overflow-hidden group">
-                    <div className="absolute top-1/2 right-0 -translate-y-1/2 translate-x-1/4 w-32 h-32 bg-indigo-500/30 dark:bg-indigo-400/20 rounded-full opacity-80"></div>
-                    <div className="flex justify-between items-center relative z-10 h-full">
-                        <div>
-                            <p className="text-sm font-medium text-slate-300 mb-1">Total Tiket</p>
-                            <h3 className="text-3xl font-bold text-white">{stats.total}</h3>
-                        </div>
-                        <div className="w-12 h-12 rounded-2xl bg-indigo-500/20 text-indigo-300 flex items-center justify-center relative z-10 backdrop-blur-sm">
-                            <i className="ph ph-ticket text-2xl"></i>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            <AqrSummaryCards stats={stats} canSeeNewTickets={canSeeNewTickets} />
 
-            {/* 3 Columns Ticket Lists */}
-            <div className={`grid grid-cols-1 ${canSeeNewTickets ? 'lg:grid-cols-3' : 'lg:grid-cols-2'} gap-6 mt-6`}>
-
-                {/* Tiket Baru Column */}
+            <div className={`grid grid-cols-1 ${canSeeNewTickets ? 'lg:grid-cols-3' : 'lg:grid-cols-2'} ${allTicketColumnsHaveData ? 'items-stretch' : 'items-start'} gap-6 mt-6`}>
                 {canSeeNewTickets && (
-                    <div className="bg-white dark:bg-surface-800 rounded-2xl border border-surface-100 dark:border-surface-700 shadow-soft overflow-hidden flex flex-col h-[500px]">
-                        <div className="p-4 border-b border-surface-100 dark:border-surface-700 bg-blue-400 dark:bg-blue-600 flex items-center justify-between sticky top-0 z-10">
-                            <h2 className="text-base font-bold text-white flex items-center">
-                                <span className="w-2 h-2 rounded-full bg-white mr-2"></span>
-                                Tiket Baru
-                            </h2>
-                            <Link href="/dashboard/aqr/tiket?status=New" className="text-xs text-blue-100 hover:text-white font-medium">Lihat Semua</Link>
-                        </div>
-                        <div className="p-4 overflow-y-auto flex-1 custom-scrollbar">
-                            <div className="space-y-3">
-                                {latestTiket && latestTiket.length > 0 ? (
-                                    latestTiket.map(tiket => (
-                                        <div key={tiket.id} className="p-3 rounded-xl border border-surface-100 dark:border-surface-700 hover:border-brand-300 dark:hover:border-brand-700 hover:bg-surface-50 dark:hover:bg-surface-700/50 transition-colors group">
-                                            <div className="flex justify-between items-start mb-2">
-                                                <span className="text-xs font-bold text-slate-700 dark:text-slate-300">{tiket.kode_tiket}</span>
-                                                <span className="text-[10px] text-slate-500">{formatDate(tiket.created_at)}</span>
-                                            </div>
-                                            <Link href={`/dashboard/aqr/tiket/${tiket.id}`} className="block">
-                                                <h4 className="text-sm font-semibold text-brand-600 dark:text-brand-400 hover:underline line-clamp-2 mb-1">{tiket.judul_kendala}</h4>
-                                                <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1">{tiket.nama || tiket.pengirim}</p>
-                                            </Link>
-                                            <div className="mt-2 pt-2 border-t border-surface-100 dark:border-surface-700 flex justify-between items-center">
-                                                <span className="text-[10px] font-medium bg-surface-100 dark:bg-surface-700 text-slate-600 dark:text-slate-300 px-1.5 py-0.5 rounded">{tiket.lokasi_kendala}</span>
-                                                <span className="text-[10px] font-medium bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400 px-1.5 py-0.5 rounded">Baru</span>
-                                            </div>
-                                        </div>
-                                    ))
-                                ) : (
-                                    <div className="text-center py-8 text-slate-500 dark:text-slate-400">
-                                        <i className="ph ph-envelope-open text-3xl mb-2 text-slate-300 dark:text-slate-600"></i>
-                                        <p className="text-sm">Tidak ada tiket baru.</p>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                    </div>
+                    <AqrTicketColumnCard
+                        title="Tiket Baru"
+                        statusLabel="Baru"
+                        href="/dashboard/aqr/tiket?status=New"
+                        headerClass="bg-blue-400 dark:bg-blue-600"
+                        linkClass="text-blue-100"
+                        badgeClass="bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400"
+                        emptyIcon="ph-duotone ph-envelope-open"
+                        emptyMessage="Tidak ada tiket baru."
+                        tickets={latestTiket}
+                        formatDate={formatDate}
+                    />
                 )}
 
-                {/* Tiket Proses Column */}
-                <div className="bg-white dark:bg-surface-800 rounded-2xl border border-surface-100 dark:border-surface-700 shadow-soft overflow-hidden flex flex-col h-[500px]">
-                    <div className="p-4 border-b border-surface-100 dark:border-surface-700 bg-amber-400 dark:bg-amber-600 flex items-center justify-between sticky top-0 z-10">
-                        <h2 className="text-base font-bold text-white flex items-center">
-                            <span className="w-2 h-2 rounded-full bg-white mr-2"></span>
-                            Sedang Diproses
-                        </h2>
-                        <Link href="/dashboard/aqr/tiket?status=Proses" className="text-xs text-amber-100 hover:text-white font-medium">Lihat Semua</Link>
-                    </div>
-                    <div className="p-4 overflow-y-auto flex-1 custom-scrollbar">
-                        <div className="space-y-3">
-                            {latestProses && latestProses.length > 0 ? (
-                                latestProses.map(tiket => (
-                                    <div key={tiket.id} className="p-3 rounded-xl border border-surface-100 dark:border-surface-700 hover:border-brand-300 dark:hover:border-brand-700 hover:bg-surface-50 dark:hover:bg-surface-700/50 transition-colors group">
-                                        <div className="flex justify-between items-start mb-2">
-                                            <span className="text-xs font-bold text-slate-700 dark:text-slate-300">{tiket.kode_tiket}</span>
-                                            <span className="text-[10px] text-slate-500">{formatDate(tiket.created_at)}</span>
-                                        </div>
-                                        <Link href={`/dashboard/aqr/tiket/${tiket.id}`} className="block">
-                                            <h4 className="text-sm font-semibold text-brand-600 dark:text-brand-400 hover:underline line-clamp-2 mb-1">{tiket.judul_kendala}</h4>
-                                            <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1">{tiket.nama || tiket.pengirim}</p>
-                                        </Link>
-                                        <div className="mt-2 pt-2 border-t border-surface-100 dark:border-surface-700 flex justify-between items-center">
-                                            <span className="text-[10px] font-medium bg-surface-100 dark:bg-surface-700 text-slate-600 dark:text-slate-300 px-1.5 py-0.5 rounded">{tiket.lokasi_kendala}</span>
-                                            <span className="text-[10px] font-medium bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400 px-1.5 py-0.5 rounded">Proses</span>
-                                        </div>
-                                    </div>
-                                ))
-                            ) : (
-                                <div className="text-center py-8 text-slate-500 dark:text-slate-400">
-                                    <i className="ph ph-clock text-3xl mb-2 text-slate-300 dark:text-slate-600"></i>
-                                    <p className="text-sm">Tidak ada tiket diproses.</p>
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                </div>
+                <AqrTicketColumnCard
+                    title="Sedang Diproses"
+                    statusLabel="Proses"
+                    href="/dashboard/aqr/tiket?status=Proses"
+                    headerClass="bg-amber-400 dark:bg-amber-600"
+                    linkClass="text-amber-100"
+                    badgeClass="bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400"
+                    emptyIcon="ph-duotone ph-clock"
+                    emptyMessage="Tidak ada tiket diproses."
+                    tickets={latestProses}
+                    formatDate={formatDate}
+                />
 
-                {/* Tiket Selesai Column */}
-                <div className="bg-white dark:bg-surface-800 rounded-2xl border border-surface-100 dark:border-surface-700 shadow-soft overflow-hidden flex flex-col h-[500px]">
-                    <div className="p-4 border-b border-surface-100 dark:border-surface-700 bg-emerald-400 dark:bg-emerald-600 flex items-center justify-between sticky top-0 z-10">
-                        <h2 className="text-base font-bold text-white flex items-center">
-                            <span className="w-2 h-2 rounded-full bg-white mr-2"></span>
-                            Tiket Selesai
-                        </h2>
-                        <Link href="/dashboard/aqr/tiket?status=Selesai" className="text-xs text-emerald-100 hover:text-white font-medium">Lihat Semua</Link>
-                    </div>
-                    <div className="p-4 overflow-y-auto flex-1 custom-scrollbar">
-                        <div className="space-y-3">
-                            {latestSelesai && latestSelesai.length > 0 ? (
-                                latestSelesai.map(tiket => (
-                                    <div key={tiket.id} className="p-3 rounded-xl border border-surface-100 dark:border-surface-700 hover:border-brand-300 dark:hover:border-brand-700 hover:bg-surface-50 dark:hover:bg-surface-700/50 transition-colors group">
-                                        <div className="flex justify-between items-start mb-2">
-                                            <span className="text-xs font-bold text-slate-700 dark:text-slate-300">{tiket.kode_tiket}</span>
-                                            <span className="text-[10px] text-slate-500">{formatDate(tiket.created_at)}</span>
-                                        </div>
-                                        <Link href={`/dashboard/aqr/tiket/${tiket.id}`} className="block">
-                                            <h4 className="text-sm font-semibold text-brand-600 dark:text-brand-400 hover:underline line-clamp-2 mb-1">{tiket.judul_kendala}</h4>
-                                            <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1">{tiket.nama || tiket.pengirim}</p>
-                                        </Link>
-                                        <div className="mt-2 pt-2 border-t border-surface-100 dark:border-surface-700 flex justify-between items-center">
-                                            <span className="text-[10px] font-medium bg-surface-100 dark:bg-surface-700 text-slate-600 dark:text-slate-300 px-1.5 py-0.5 rounded">{tiket.lokasi_kendala}</span>
-                                            <span className="text-[10px] font-medium bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400 px-1.5 py-0.5 rounded">Selesai</span>
-                                        </div>
-                                    </div>
-                                ))
-                            ) : (
-                                <div className="text-center py-8 text-slate-500 dark:text-slate-400">
-                                    <i className="ph ph-check-circle text-3xl mb-2 text-slate-300 dark:text-slate-600"></i>
-                                    <p className="text-sm">Tidak ada tiket selesai.</p>
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                </div>
+                <AqrTicketColumnCard
+                    title="Tiket Selesai"
+                    statusLabel="Selesai"
+                    href="/dashboard/aqr/tiket?status=Selesai"
+                    headerClass="bg-emerald-400 dark:bg-emerald-600"
+                    linkClass="text-emerald-100"
+                    badgeClass="bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400"
+                    emptyIcon="ph-duotone ph-check-circle"
+                    emptyMessage="Tidak ada tiket selesai."
+                    tickets={latestSelesai}
+                    formatDate={formatDate}
+                />
             </div>
 
-            {/* Chart Section */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
-                <div className="lg:col-span-2 bg-white dark:bg-surface-800 rounded-2xl border border-surface-100 dark:border-surface-700 shadow-soft p-6 transition-colors duration-300">
-                    <h2 className="text-lg font-bold text-slate-800 dark:text-white mb-4">Tren Tiket Berdasarkan Lokasi (4 Minggu Terakhir)</h2>
-                    <div className="flex-1 flex items-center justify-center mt-2">
-                        <Chart className="w-full" options={mainChartOptions} series={barChartData} type="bar" height={380} />
-                    </div>
-                </div>
-                <div className="bg-white dark:bg-surface-800 rounded-2xl border border-surface-100 dark:border-surface-700 shadow-soft p-6 flex flex-col transition-colors duration-300">
-                    <h2 className="text-lg font-bold text-slate-800 dark:text-white mb-4">Status Keseluruhan</h2>
-                    <div className="flex-1 flex items-center justify-center">
-                        <Chart options={donutChartOptions} series={statusSeries} type="donut" height={280} />
-                    </div>
-                </div>
+            <div className={`grid grid-cols-1 lg:grid-cols-3 ${hasBarData && hasStatusData ? 'items-stretch' : 'items-start'} gap-6 mt-6`}>
+                <AqrChartCard
+                    title="Tren Tiket Berdasarkan Lokasi (4 Minggu Terakhir)"
+                    hasData={hasBarData}
+                    emptyIcon="ph-duotone ph-chart-bar"
+                    emptyMessage="Belum ada data tren tiket."
+                    emptyDescription="Grafik akan tampil otomatis setelah ada tiket masuk dalam 4 minggu terakhir."
+                    className="lg:col-span-2"
+                >
+                    <Chart className="w-full" options={mainChartOptions} series={barChartData} type="bar" height={380} />
+                </AqrChartCard>
+
+                <AqrChartCard
+                    title="Status Keseluruhan"
+                    hasData={hasStatusData}
+                    emptyIcon="ph-duotone ph-chart-donut"
+                    emptyMessage="Belum ada data status tiket."
+                    emptyDescription="Distribusi status akan muncul saat terdapat minimal 1 tiket."
+                >
+                    <Chart options={statusDonutOptions} series={statusSeries} type="donut" height={280} />
+                </AqrChartCard>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
-                <div className="bg-white dark:bg-surface-800 rounded-2xl border border-surface-100 dark:border-surface-700 shadow-soft p-6 flex flex-col transition-colors duration-300">
-                    <h2 className="text-lg font-bold text-slate-800 dark:text-white mb-4">Tiket per Lokasi</h2>
-                    <div className="flex-1 flex items-center justify-center">
-                        <Chart className="w-full" options={lokasiDonutOptions} series={lokasiChartData ? lokasiChartData.map(d => d.y) : []} type="donut" height={450} />
-                    </div>
-                </div>
-                <div className="bg-white dark:bg-surface-800 rounded-2xl border border-surface-100 dark:border-surface-700 shadow-soft p-6 flex flex-col transition-colors duration-300">
-                    <h2 className="text-lg font-bold text-slate-800 dark:text-white mb-4">Statistik Pengirim</h2>
-                    <div className="flex-1 flex items-center justify-center">
-                        <Chart className="w-full" options={pengirimDonutOptions} series={typePengirimChart ? typePengirimChart.map(d => d.y) : []} type="donut" height={450} />
-                    </div>
-                </div>
+            <div className={`grid grid-cols-1 lg:grid-cols-2 ${hasLokasiData && hasPengirimData ? 'items-stretch' : 'items-start'} gap-6 mt-6`}>
+                <AqrChartCard
+                    title="Tiket per Lokasi"
+                    hasData={hasLokasiData}
+                    emptyIcon="ph-duotone ph-map-pin"
+                    emptyMessage="Belum ada data lokasi tiket."
+                    emptyDescription="Statistik per lokasi akan ditampilkan setelah ada data tiket."
+                >
+                    <Chart className="w-full" options={lokasiDonutOptions} series={lokasiSeries} type="donut" height={450} />
+                </AqrChartCard>
+
+                <AqrChartCard
+                    title="Statistik Pengirim"
+                    hasData={hasPengirimData}
+                    emptyIcon="ph-duotone ph-users"
+                    emptyMessage="Belum ada data pengirim tiket."
+                    emptyDescription="Distribusi kategori pengirim akan muncul setelah ada data tiket."
+                >
+                    <Chart className="w-full" options={pengirimDonutOptions} series={pengirimSeries} type="donut" height={450} />
+                </AqrChartCard>
             </div>
 
-            {/* List Psikolog */}
             {listPsikolog && listPsikolog.length > 0 && (
                 <div className="mt-6">
                     <h2 className="text-lg font-bold text-slate-800 dark:text-white mb-4 flex items-center">
-                        <i className="ph ph-users-three mr-2 text-brand-500"></i>
+                        <i className="ph-duotone ph-users-three mr-2 text-brand-500"></i>
                         Daftar PIC Psikolog
                     </h2>
                     <DataTable columns={psikologColumns} data={listPsikolog} searchable={true} />
