@@ -177,6 +177,19 @@ Route::middleware('auth')->group(function () {
     Route::get('reload-penjemputan', [PenjemputanHarianController::class, 'refreshTablePenjemputan'])->name('penjemputan-harian.refreshTablePenjemputan');
     Route::get('null-penjemputan', [PenjemputanHarianController::class, 'nullPenjemputan'])->name('penjemputan-harian.nullPenjemputan');
 
+    // === NEW MIGRATION: Generator SQL Data Siswa (CSV/XLSX -> SQL) ===
+    Route::prefix('siswa/sql-generator')->name('siswa.sql-generator.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\NewMigration\SiswaSqlGeneratorController::class, 'index'])->name('index');
+        Route::get('/process', fn () => redirect()->route('siswa.sql-generator.index'));
+        Route::post('/process', [\App\Http\Controllers\NewMigration\SiswaSqlGeneratorController::class, 'process'])->name('process');
+        Route::get('/rebuild-sql/{token}', fn (string $token) => redirect()->route('siswa.sql-generator.index', ['token' => $token]));
+        Route::post('/rebuild-sql/{token}', [\App\Http\Controllers\NewMigration\SiswaSqlGeneratorController::class, 'rebuildSql'])->name('rebuild');
+        Route::get('/download-sql/{token}', [\App\Http\Controllers\NewMigration\SiswaSqlGeneratorController::class, 'downloadSql'])->name('download-sql');
+        Route::get('/download-export/{token}', [\App\Http\Controllers\NewMigration\SiswaSqlGeneratorController::class, 'downloadExport'])->name('download-export');
+        Route::get('/download-anomalies/{token}', [\App\Http\Controllers\NewMigration\SiswaSqlGeneratorController::class, 'downloadAnomalies'])->name('download-anomalies');
+        Route::get('/template', [\App\Http\Controllers\NewMigration\SiswaSqlGeneratorController::class, 'downloadTemplate'])->name('template');
+    });
+
     require __DIR__ . '/aqr.php';
     require __DIR__ . '/avicenna_way.php';
 });
