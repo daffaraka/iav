@@ -1,3 +1,15 @@
+export const SIDEBAR_SHORTCUT_ITEMS = [
+    {
+        id: 'shortcut-dashboard',
+        label: 'Dashboard',
+        title: 'Dashboard Utama',
+        href: '/dashboard',
+        icon: 'ph-duotone ph-squares-four',
+        exact: true,
+        hoverIconClass: 'group-hover:text-brand-400',
+    },
+];
+
 export const SIDEBAR_MENU_GROUPS = [
     {
         id: 'master',
@@ -5,15 +17,9 @@ export const SIDEBAR_MENU_GROUPS = [
         icon: 'ph-duotone ph-squares-four',
         dotClass: 'bg-brand-500',
         hoverIconClass: 'group-hover:text-brand-400',
+        badgeClass: 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40',
+        collapsedBadgeClass: 'bg-emerald-600 text-white border border-emerald-400/50',
         items: [
-            {
-                id: 'master-dashboard',
-                label: 'Dashboard',
-                title: 'Dashboard Utama',
-                href: '/dashboard',
-                icon: 'ph-duotone ph-squares-four',
-                exact: true,
-            },
             {
                 id: 'master-departement',
                 label: 'Departemen',
@@ -29,6 +35,14 @@ export const SIDEBAR_MENU_GROUPS = [
                 icon: 'ph-duotone ph-users',
             },
             {
+                id: 'master-hris-sync',
+                label: 'Sinkronisasi HRIS',
+                title: 'Master Data & Sinkronisasi HRIS',
+                href: '/master-data/hris',
+                icon: 'ph-duotone ph-arrows-clockwise',
+                roles: ['super-admin', 'humas', 'direktur'],
+            },
+            {
                 id: 'master-role',
                 label: 'Manajemen Roles',
                 title: 'Manajemen Roles',
@@ -42,6 +56,47 @@ export const SIDEBAR_MENU_GROUPS = [
                 href: '/avicenna-way',
                 icon: 'ph-duotone ph-star',
             },
+            {
+                id: 'sekolah-master',
+                label: 'Master Sekolah',
+                title: 'Master Sekolah',
+                href: '/sekolah',
+                icon: 'ph-duotone ph-graduation-cap',
+                roles: ['super-admin'],
+            },
+            {
+                id: 'sekolah-master-ptn',
+                label: 'Master PTN/PTS',
+                title: 'Master PTN/PTS',
+                href: '/master-ptn',
+                icon: 'ph-duotone ph-bank',
+                roles: ['super-admin'],
+            },
+            {
+                id: 'sekolah-siswa',
+                label: 'Data Siswa',
+                title: 'Data Siswa',
+                href: '/siswa',
+                icon: 'ph-duotone ph-student',
+                excludePrefixes: ['/siswa/sql-generator'],
+                roles: ['super-admin'],
+            },
+            {
+                id: 'sekolah-master-guru',
+                label: 'Master Guru',
+                title: 'Master Guru',
+                href: '/master-guru',
+                icon: 'ph-duotone ph-chalkboard-teacher',
+                roles: ['super-admin'],
+            },
+            {
+                id: 'sekolah-master-kelas',
+                label: 'Master Kelas',
+                title: 'Master Kelas',
+                href: '/master-kelas',
+                icon: 'ph-duotone ph-chalkboard',
+                roles: ['super-admin'],
+            },
         ],
     },
     {
@@ -50,6 +105,8 @@ export const SIDEBAR_MENU_GROUPS = [
         icon: 'ph-duotone ph-headset',
         dotClass: 'bg-blue-500',
         hoverIconClass: 'group-hover:text-blue-400',
+        badgeClass: 'bg-blue-500/20 text-blue-200 border border-blue-400/40',
+        collapsedBadgeClass: 'bg-blue-600 text-white border border-blue-400/50',
         items: [
             {
                 id: 'aqr-dashboard',
@@ -113,22 +170,10 @@ export const SIDEBAR_MENU_GROUPS = [
         icon: 'ph-duotone ph-graduation-cap',
         dotClass: 'bg-amber-500',
         hoverIconClass: 'group-hover:text-amber-400',
+        badgeClass: 'bg-amber-500/20 text-amber-200 border border-amber-400/40',
+        collapsedBadgeClass: 'bg-amber-600 text-white border border-amber-400/50',
         roles: ['super-admin'],
         items: [
-            {
-                id: 'sekolah-master',
-                label: 'Master Sekolah',
-                title: 'Master Sekolah',
-                href: '/sekolah',
-                icon: 'ph-duotone ph-graduation-cap',
-            },
-            {
-                id: 'sekolah-master-ptn',
-                label: 'Master PTN/PTS',
-                title: 'Master PTN/PTS',
-                href: '/master-ptn',
-                icon: 'ph-duotone ph-bank',
-            },
             {
                 id: 'sekolah-persebaran-ptn',
                 label: 'Persebaran PTN/PTS',
@@ -151,33 +196,11 @@ export const SIDEBAR_MENU_GROUPS = [
                 icon: 'ph-duotone ph-certificate',
             },
             {
-                id: 'sekolah-siswa',
-                label: 'Data Siswa',
-                title: 'Data Siswa',
-                href: '/siswa',
-                icon: 'ph-duotone ph-student',
-                excludePrefixes: ['/siswa/sql-generator'],
-            },
-            {
                 id: 'sekolah-sql-generator',
                 label: 'Generator SQL Siswa',
                 title: 'Generator SQL Siswa',
                 href: '/siswa/sql-generator',
                 icon: 'ph-duotone ph-database',
-            },
-            {
-                id: 'sekolah-master-guru',
-                label: 'Master Guru',
-                title: 'Master Guru',
-                href: '/master-guru',
-                icon: 'ph-duotone ph-chalkboard-teacher',
-            },
-            {
-                id: 'sekolah-master-kelas',
-                label: 'Master Kelas',
-                title: 'Master Kelas',
-                href: '/master-kelas',
-                icon: 'ph-duotone ph-blackboard',
             },
             {
                 id: 'sekolah-penjemputan',
@@ -200,8 +223,10 @@ export const SIDEBAR_MENU_GROUPS = [
         id: 'timeline-project',
         label: 'TimeLine Project',
         icon: 'ph-duotone ph-kanban',
-        dotClass: 'bg-teal-500',
-        hoverIconClass: 'group-hover:text-teal-400',
+        dotClass: 'bg-cyan-500',
+        hoverIconClass: 'group-hover:text-cyan-400',
+        badgeClass: 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/40',
+        collapsedBadgeClass: 'bg-cyan-600 text-white border border-cyan-400/50',
         roles: ['super-admin'],
         items: [
             {
@@ -241,6 +266,8 @@ export const SIDEBAR_MENU_GROUPS = [
         icon: 'ph-duotone ph-users-three',
         dotClass: 'bg-rose-500',
         hoverIconClass: 'group-hover:text-rose-400',
+        badgeClass: 'bg-rose-500/20 text-rose-200 border border-rose-400/40',
+        collapsedBadgeClass: 'bg-rose-600 text-white border border-rose-400/50',
         roles: ['super-admin'],
         items: [
             {
@@ -264,9 +291,19 @@ export const SIDEBAR_MENU_GROUPS = [
         id: 'operasional',
         label: 'Operasional',
         icon: 'ph-duotone ph-database',
-        dotClass: 'bg-indigo-500',
-        hoverIconClass: 'group-hover:text-indigo-400',
+        dotClass: 'bg-violet-500',
+        hoverIconClass: 'group-hover:text-violet-400',
+        badgeClass: 'bg-violet-500/20 text-violet-200 border border-violet-400/40',
+        collapsedBadgeClass: 'bg-violet-600 text-white border border-violet-400/50',
         items: [
+            {
+                id: 'operasional-all-data',
+                label: 'Manajemen All Data',
+                title: 'Operasional - Manajemen All Data',
+                href: '/operasional',
+                icon: 'ph-duotone ph-table',
+                roles: ['super-admin'],
+            },
             {
                 id: 'operasional-audit-log',
                 label: 'Audit Log Aktivitas',
@@ -335,6 +372,15 @@ function hasMenuAccess(entry, userRoles, userPermissions = []) {
     const permMatched = hasPerms && entry.permissions.some((perm) => userPermissions.includes(perm));
 
     return roleMatched || permMatched;
+}
+
+/**
+ * Filter standalone shortcut items according to the authenticated user's roles and permissions.
+ */
+export function filterVisibleShortcutItems(userRoles, userPermissions = []) {
+    return SIDEBAR_SHORTCUT_ITEMS.filter((item) =>
+        hasMenuAccess(item, userRoles, userPermissions)
+    );
 }
 
 /**

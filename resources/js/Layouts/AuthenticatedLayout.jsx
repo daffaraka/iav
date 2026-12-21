@@ -1,13 +1,61 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import Sidebar from '../Components/Sidebar';
 import Topbar from '../Components/Topbar';
 import ToastContainer from '../Components/Toast';
 import { useToast } from '../Contexts/ToastContext';
 
+const SIDEBAR_COLLAPSED_STORAGE_KEY = 'iav_sidebar_collapsed';
+
+function readSavedSidebarCollapsed() {
+    if (typeof window === 'undefined') {
+        return false;
+    }
+
+    try {
+        return window.localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY) === 'true';
+    } catch {
+        return false;
+    }
+}
+
+function saveSidebarCollapsed(isCollapsed) {
+    if (typeof window === 'undefined') {
+        return;
+    }
+
+    try {
+        window.localStorage.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, String(Boolean(isCollapsed)));
+    } catch {
+        // Ignore storage write errors (e.g. private browsing restrictions).
+    }
+}
+
 export default function AuthenticatedLayout({ children }) {
-    const [isSidebarOpen, setIsSidebarOpen] = useState(true);
-    const [isMobile, setIsMobile] = useState(false);
+    const [isMobile, setIsMobile] = useState(() =>
+        typeof window !== 'undefined' ? window.innerWidth < 1024 : false
+    );
+    const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => readSavedSidebarCollapsed());
+    const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+    const isSidebarOpen = isMobile ? isMobileMenuOpen : !isSidebarCollapsed;
+
+    const handleSetSidebarOpen = useCallback((valueOrUpdater) => {
+        if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+            setIsMobileMenuOpen((prev) =>
+                typeof valueOrUpdater === 'function' ? valueOrUpdater(prev) : Boolean(valueOrUpdater)
+            );
+            return;
+        }
+
+        setIsSidebarCollapsed((prevCollapsed) => {
+            const currentOpen = !prevCollapsed;
+            const nextOpen =
+                typeof valueOrUpdater === 'function' ? valueOrUpdater(currentOpen) : Boolean(valueOrUpdater);
+            const nextCollapsed = !nextOpen;
+            saveSidebarCollapsed(nextCollapsed);
+            return nextCollapsed;
+        });
+    }, []);
     const { flash, notifications } = usePage().props;
     const { showToast, showNotificationToast } = useToast();
     const prevUnreadCountRef = useRef(notifications?.unread_count ?? null);
@@ -54,15 +102,13 @@ export default function AuthenticatedLayout({ children }) {
 
     useEffect(() => {
         const checkMobile = () => {
-            setIsMobile(window.innerWidth < 1024);
-            if (window.innerWidth < 1024) {
-                setIsSidebarOpen(false);
-            } else {
-                setIsSidebarOpen(true);
+            const mobile = window.innerWidth < 1024;
+            setIsMobile(mobile);
+            if (mobile) {
+                setIsMobileMenuOpen(false);
             }
         };
-        
-        checkMobile();
+
         window.addEventListener('resize', checkMobile);
         return () => window.removeEventListener('resize', checkMobile);
     }, []);
@@ -74,13 +120,13 @@ export default function AuthenticatedLayout({ children }) {
             <Sidebar 
                 isSidebarOpen={isSidebarOpen} 
                 isMobile={isMobile} 
-                setIsSidebarOpen={setIsSidebarOpen} 
+                setIsSidebarOpen={handleSetSidebarOpen} 
             />
 
             <div className={`flex-1 flex flex-col h-screen overflow-hidden transition-all duration-300 ${mainMargin}`}>
                 <Topbar 
                     isSidebarOpen={isSidebarOpen} 
-                    setIsSidebarOpen={setIsSidebarOpen} 
+                    setIsSidebarOpen={handleSetSidebarOpen} 
                 />
 
                 <main className="flex-1 overflow-x-hidden overflow-y-auto p-4 lg:p-8 space-y-6">

@@ -2,8 +2,11 @@ import React, { useMemo, useState } from "react";
 import { usePage } from "@inertiajs/react";
 import clsx from "clsx";
 import SidebarMenuGroup from "./Sidebar/SidebarMenuGroup";
+import SidebarMenuItem from "./Sidebar/SidebarMenuItem";
 import {
     filterVisibleMenuGroups,
+    filterVisibleShortcutItems,
+    isMenuItemActive,
     normalizePath,
 } from "./Sidebar/sidebarMenuConfig";
 import { isDevEnvironment } from "../utils/env";
@@ -24,6 +27,11 @@ export default function Sidebar({ isSidebarOpen, isMobile, setIsSidebarOpen }) {
     const userPermissions = useMemo(
         () => auth?.permission_names || [],
         [auth?.permission_names]
+    );
+
+    const visibleShortcuts = useMemo(
+        () => filterVisibleShortcutItems(userRoles, userPermissions),
+        [userRoles, userPermissions]
     );
 
     const visibleGroups = useMemo(
@@ -109,7 +117,7 @@ export default function Sidebar({ isSidebarOpen, isMobile, setIsSidebarOpen }) {
                 className={clsx(
                     "fixed inset-y-0 left-0 z-50 flex flex-col h-full shadow-lg transform transition-all duration-300",
                     isDev
-                        ? "bg-indigo-900 border-r-2 border-indigo-500"
+                        ? "bg-indigo-950 border-r-2 border-indigo-700"
                         : "bg-surface-900 border-r border-surface-800",
                     sidebarWidth,
                     sidebarTranslate
@@ -118,7 +126,7 @@ export default function Sidebar({ isSidebarOpen, isMobile, setIsSidebarOpen }) {
                 <div
                     className={clsx(
                         "h-16 flex items-center border-b",
-                        isDev ? "border-indigo-800" : "border-surface-800",
+                        isDev ? "border-indigo-900" : "border-surface-800",
                         isSidebarOpen ? "px-6 justify-between" : "px-0 justify-center"
                     )}
                 >
@@ -164,13 +172,29 @@ export default function Sidebar({ isSidebarOpen, isMobile, setIsSidebarOpen }) {
                 </div>
 
                 <nav className="flex-1 overflow-y-auto py-5 space-y-2 sidebar-scroll overflow-x-hidden">
+                    {visibleShortcuts.length > 0 && (
+                        <div className={clsx("px-3 space-y-1", !isSidebarOpen && "flex flex-col items-center")}>
+                            {visibleShortcuts.map((item) => (
+                                <SidebarMenuItem
+                                    key={item.id}
+                                    item={item}
+                                    isActive={isMenuItemActive(item, currentPath)}
+                                    isSidebarOpen={isSidebarOpen}
+                                    isDev={isDev}
+                                    hoverIconClass={item.hoverIconClass || "group-hover:text-brand-400"}
+                                    onNavigate={handleNavigate}
+                                />
+                            ))}
+                        </div>
+                    )}
+
                     {visibleGroups.map((group, index) => (
                         <React.Fragment key={group.id}>
-                            {index > 0 && (
+                            {(index > 0 || visibleShortcuts.length > 0) && (
                                 <div
                                     className={clsx(
                                         "border-t my-2.5 mx-4",
-                                        isDev ? "border-indigo-800" : "border-surface-800"
+                                        isDev ? "border-indigo-900" : "border-surface-800"
                                     )}
                                 ></div>
                             )}

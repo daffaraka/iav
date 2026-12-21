@@ -19,7 +19,7 @@ export default function SidebarMenuItem({
         isActive
             ? 'bg-brand-600 text-white font-semibold shadow-sm'
             : isDev
-                ? 'text-indigo-100 hover:bg-indigo-800/80 hover:text-white font-medium'
+                ? 'text-indigo-100 hover:bg-indigo-900/80 hover:text-white font-medium'
                 : 'text-slate-300 hover:bg-surface-800 hover:text-white font-medium',
         isSidebarOpen ? 'px-3' : 'justify-center w-12 h-12 mx-auto'
     );

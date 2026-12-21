@@ -32,22 +32,19 @@ export default function SidebarMenuGroup({
                             ? 'bg-brand-600/20 text-brand-300 ring-1 ring-brand-500/40'
                             : isOpen
                                 ? isDev
-                                    ? 'bg-indigo-800 text-white'
+                                    ? 'bg-indigo-900 text-white'
                                     : 'bg-surface-800 text-white'
                                 : isDev
-                                    ? 'text-indigo-100 hover:bg-indigo-800/80 hover:text-white'
+                                    ? 'text-indigo-200 hover:bg-indigo-900/80 hover:text-white'
                                     : 'text-slate-300 hover:bg-surface-800 hover:text-white'
                     )}
                 >
                     <i className={clsx(group.icon, 'text-xl')}></i>
                     <span
                         className={clsx(
-                            'absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-md text-[10px] font-bold flex items-center justify-center tabular-nums shadow-sm',
-                            hasActiveItem
-                                ? 'bg-brand-600 text-white'
-                                : isDev
-                                    ? 'bg-indigo-950 text-indigo-100 border border-indigo-700'
-                                    : 'bg-surface-800 text-slate-200 border border-slate-700'
+                            'absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-md text-[10px] font-bold flex items-center justify-center tabular-nums shadow-sm transition-all',
+                            group.collapsedBadgeClass || 'bg-surface-800 text-slate-200 border border-slate-700',
+                            hasActiveItem && 'ring-2 ring-white/60'
                         )}
                     >
                         {itemCount}
@@ -92,14 +89,14 @@ export default function SidebarMenuGroup({
                     'w-full flex items-center justify-between px-3 py-2.5 rounded-lg transition-all group',
                     hasActiveItem
                         ? isDev
-                            ? 'bg-indigo-800 text-white'
+                            ? 'bg-indigo-900 text-white'
                             : 'bg-surface-800/90 text-white'
                         : isOpen
                             ? isDev
-                                ? 'bg-indigo-800/70 text-indigo-50'
+                                ? 'bg-indigo-900/70 text-indigo-100'
                                 : 'bg-surface-800/60 text-slate-200'
                             : isDev
-                                ? 'text-indigo-200 hover:bg-indigo-800/60 hover:text-white'
+                                ? 'text-indigo-200 hover:bg-indigo-900/60 hover:text-white'
                                 : 'text-slate-400 hover:bg-surface-800/60 hover:text-white'
                 )}
             >
@@ -113,12 +110,10 @@ export default function SidebarMenuGroup({
                 <span className="flex items-center gap-2 shrink-0 ml-2">
                     <span
                         className={clsx(
-                            'px-1.5 py-0.5 rounded-md text-[10px] font-bold tabular-nums leading-none',
+                            'px-1.5 py-0.5 rounded-md text-[10px] font-bold tabular-nums leading-none transition-all',
                             hasActiveItem
-                                ? 'bg-brand-600 text-white'
-                                : isDev
-                                    ? 'bg-indigo-950/90 text-indigo-200 group-hover:text-white'
-                                    : 'bg-surface-800 text-slate-300 group-hover:text-white'
+                                ? clsx(group.collapsedBadgeClass || 'bg-brand-600 text-white', 'ring-1 ring-white/40 shadow-sm')
+                                : group.badgeClass || 'bg-surface-800 text-slate-300'
                         )}
                     >
                         {itemCount}
