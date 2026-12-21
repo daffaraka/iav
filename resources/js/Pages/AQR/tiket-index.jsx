@@ -39,7 +39,21 @@ export default function TiketIndex({ tikets, userRoles }) {
             {
                 header: 'ID Tiket',
                 accessorKey: 'kode_tiket',
-                cell: info => <span className="font-semibold text-slate-800 dark:text-white">{info.getValue() || info.row.original.no_tiket}</span>,
+                cell: info => (
+                    <div className="flex items-center gap-1.5">
+                        <span className="font-semibold text-slate-800 dark:text-white">
+                            {info.getValue() || info.row.original.no_tiket}
+                        </span>
+                        {info.row.original.is_auto_forwarded && (
+                            <span
+                                title="Diteruskan otomatis oleh aturan Auto-Forward Kepala Sekolah"
+                                className="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-cyan-50 text-cyan-700 dark:bg-cyan-500/10 dark:text-cyan-400 border border-cyan-200 dark:border-cyan-500/20"
+                            >
+                                Auto-Fwd
+                            </span>
+                        )}
+                    </div>
+                ),
             },
             {
                 header: 'Status',

@@ -75,6 +75,14 @@ export const SIDEBAR_MENU_GROUPS = [
                 icon: 'ph-duotone ph-briefcase',
             },
             {
+                id: 'aqr-auto-forward',
+                label: 'Auto-Forward',
+                title: 'Switcher Auto-Forward & Auto-CC',
+                href: '/dashboard/aqr/auto-forward',
+                icon: 'ph-duotone ph-share-fat',
+                roles: ['kepala-sekolah', 'super-admin'],
+            },
+            {
                 id: 'aqr-option',
                 label: 'Opsi AQR',
                 title: 'Opsi AQR',

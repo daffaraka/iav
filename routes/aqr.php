@@ -8,6 +8,7 @@ use App\Http\Controllers\AqrOptionController;
 use App\Http\Controllers\AQR\DashboardAQRController;
 use App\Http\Controllers\AQR\ProgresTiketController;
 use App\Http\Controllers\AQR\AnalyticsController;
+use App\Http\Controllers\AQR\AqrAutoForwardController;
 use App\Http\Controllers\AQR\AqrUrgencyDemoController;
 
 Route::middleware('auth')->prefix('dashboard/aqr')->name('dashboard.aqr.')->group(function () {
@@ -43,6 +44,11 @@ Route::middleware('auth')->prefix('dashboard/aqr')->name('dashboard.aqr.')->grou
     // Delete All Tickets
     Route::delete('tiket/delete-all', [TiketController::class, 'deleteAll'])->name('tiket.deleteAll');
     
+    // Auto-Forward & Auto-CC Delegation Switcher (Kepala Sekolah & Super Admin)
+    Route::get('auto-forward', [AqrAutoForwardController::class, 'index'])->name('auto-forward.index');
+    Route::put('auto-forward/config', [AqrAutoForwardController::class, 'updateConfig'])->name('auto-forward.config');
+    Route::put('auto-forward/rules', [AqrAutoForwardController::class, 'updateRules'])->name('auto-forward.rules');
+
     // Forward Ticket
     Route::post('tiket/forward', [TiketController::class, 'forwardTicket'])->name('tiket.forward');
 });

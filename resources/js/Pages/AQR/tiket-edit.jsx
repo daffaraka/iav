@@ -67,6 +67,7 @@ export default function TiketEdit({
         "admin",
         "kepala-sekolah",
         "kepala-tata-usaha",
+        "kepala-psikolog",
     ]);
 
     const isGroupB = hasRole([
@@ -524,12 +525,14 @@ export default function TiketEdit({
                                                     value={
                                                         updateData.departemen
                                                     }
-                                                    onChange={(e) =>
-                                                        setUpdateData(
-                                                            "departemen",
-                                                            e.target.value,
-                                                        )
-                                                    }
+                                                    onChange={(e) => {
+                                                        setUpdateData((prev) => ({
+                                                            ...prev,
+                                                            departemen:
+                                                                e.target.value,
+                                                            pic_menanggapi: "",
+                                                        }));
+                                                    }}
                                                     required
                                                 >
                                                     <option value="">
@@ -1033,12 +1036,13 @@ export default function TiketEdit({
                                     <select
                                         className="w-full border-surface-200 dark:border-surface-600 bg-surface-50 dark:bg-surface-900 text-slate-700 dark:text-slate-200 rounded-xl text-sm focus:ring-brand-500 focus:border-brand-500 shadow-sm"
                                         value={updateData.departemen}
-                                        onChange={(e) =>
-                                            setUpdateData(
-                                                "departemen",
-                                                e.target.value,
-                                            )
-                                        }
+                                        onChange={(e) => {
+                                            setUpdateData((prev) => ({
+                                                ...prev,
+                                                departemen: e.target.value,
+                                                pic_menanggapi: "",
+                                            }));
+                                        }}
                                         required
                                     >
                                         <option value="">

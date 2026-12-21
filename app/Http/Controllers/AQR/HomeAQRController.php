@@ -15,6 +15,7 @@ use App\Models\TiketKaryawan;
 use App\Models\User;
 use App\Notifications\TiketKaryawanNotification;
 use App\Notifications\TiketNotification;
+use App\Services\AqrAutoForwardService;
 use App\Services\NotificationDispatcher;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -62,7 +63,7 @@ class HomeAQRController extends Controller
         }
 
         $options = $pengirim === 'Warga Sekolah'
-            ? AqrOption::orderBy('nama_option', 'asc')->get(['id', 'nama_option', 'kategori_pic'])
+            ? AqrOption::active()->orderBy('nama_option', 'asc')->get(['id', 'nama_option', 'kategori_pic', 'urgency_score', 'urgency_level'])
             : [];
 
         $departements = $pengirim === 'Karyawan'
@@ -137,11 +138,11 @@ class HomeAQRController extends Controller
             if ($option->kategori_pic === 'Psikolog') {
                 $psikologQuery = User::where('unit', $unit)
                     ->where('jenjang', $jenjang)
-                    ->whereHas('roles', fn ($q) => $q->where('name', 'psikolog'));
+                    ->whereHas('roles', fn($q) => $q->where('name', 'psikolog'));
 
                 if ((clone $psikologQuery)->count() > 1) {
                     $adminUnit = (clone $psikologQuery)
-                        ->whereHas('roles', fn ($q) => $q->where('name', 'kepala-psikolog'))
+                        ->whereHas('roles', fn($q) => $q->where('name', 'kepala-psikolog'))
                         ->first();
                 } else {
                     $adminUnit = $psikologQuery->first();
@@ -193,6 +194,9 @@ class HomeAQRController extends Controller
         }
         $dispatcher->sendToUsers($receivers, $notif);
 
+        // Terapkan aturan Switcher Auto-Forward / Auto-CC Kepala Sekolah (jika aktif)
+        app(AqrAutoForwardService::class)->applyForNewTicket($tiket);
+
         return redirect()->route('helpdesk.home.tiket-show', ['tiket' => $tiket->no_tiket])
             ->with('success_tiket', true);
     }
@@ -217,7 +221,7 @@ class HomeAQRController extends Controller
                 ->where('no_tiket', $noTiket)
                 ->where(function ($q) use ($email) {
                     $q->where('email', $email)
-                        ->orWhereHas('user', fn ($u) => $u->where('email', $email));
+                        ->orWhereHas('user', fn($u) => $u->where('email', $email));
                 })
                 ->first();
         } else {
@@ -270,14 +274,15 @@ class HomeAQRController extends Controller
         return redirect()->back()->with('success', 'Terima kasih, penilaian kepuasan Anda berhasil disimpan.');
     }
 
-    public function getSiswaByNisn(Request $request)
+    public function getSiswaByNis(Request $request)
     {
-        $siswa = Siswa::where('nisn', trim((string) $request->nisn))->first();
+        $siswa = Siswa::where('nis', trim((string) $request->nis))->first();
+        // dd($request->);
         if ($siswa) {
             return response()->json(['success' => true, 'data' => $siswa]);
         }
 
-        return response()->json(['success' => false, 'message' => 'NISN tidak ditemukan dalam database siswa.']);
+        return response()->json(['success' => false, 'message' => 'NIS tidak ditemukan dalam database siswa.']);
     }
 
     public function getKaryawanByKode(Request $request)
@@ -431,7 +436,7 @@ class HomeAQRController extends Controller
             'detail_kendala' => $tiket->detail_kendala,
         ]);
 
-        $admins = User::whereHas('roles', fn ($q) => $q->whereIn('name', [
+        $admins = User::whereHas('roles', fn($q) => $q->whereIn('name', [
             'super-admin',
             'humas',
             'tata-usaha',
@@ -464,7 +469,7 @@ class HomeAQRController extends Controller
     private function resolvePublicTicket(string $noTiket): ?array
     {
         if (str_starts_with(strtoupper($noTiket), 'EMP-')) {
-            $record = TiketKaryawan::with(['user', 'admin', 'pic', 'progres' => fn ($q) => $q->with('user')->latest()])
+            $record = TiketKaryawan::with(['user', 'admin', 'pic', 'progres' => fn($q) => $q->with('user')->latest()])
                 ->where('no_tiket', $noTiket)
                 ->first();
 
@@ -490,7 +495,7 @@ class HomeAQRController extends Controller
                 'rating' => $record->rating,
                 'deskripsi_penilaian' => $record->deskripsi_penilaian,
                 'created_at' => $record->created_at?->toIso8601String(),
-                'progres' => $record->progres->map(fn ($p) => [
+                'progres' => $record->progres->map(fn($p) => [
                     'id' => $p->id,
                     'penanganan' => $p->keterangan,
                     'author' => $p->user?->name ?? 'Tim Support',
@@ -500,7 +505,7 @@ class HomeAQRController extends Controller
             ];
         }
 
-        $record = Tiket::with(['first_pic', 'pic', 'option', 'progres' => fn ($q) => $q->latest()])
+        $record = Tiket::with(['first_pic', 'pic', 'option', 'progres' => fn($q) => $q->latest()])
             ->where('no_tiket', $noTiket)
             ->first();
 
@@ -526,7 +531,7 @@ class HomeAQRController extends Controller
             'rating' => $record->rating,
             'deskripsi_penilaian' => $record->deskripsi_penilaian,
             'created_at' => $record->created_at?->toIso8601String(),
-            'progres' => $record->progres->map(fn ($p) => [
+            'progres' => $record->progres->map(fn($p) => [
                 'id' => $p->id,
                 'penanganan' => $p->penanganan,
                 'author' => $record->pic?->name ?? $record->first_pic?->name ?? 'Admin AQR',
