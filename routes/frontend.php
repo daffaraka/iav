@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AQR\HomeAQRController;
+use App\Http\Controllers\AQR\AqrUrgencyDemoController;
 use App\Http\Controllers\AQR\Demo\DemoController;
 use App\Http\Controllers\DynamicRoutes\SelectController;
 use Illuminate\Support\Facades\Route;
@@ -29,6 +30,10 @@ Route::prefix('helpdesk')->name('helpdesk.')->group(function () {
 
     Route::post('/faq/track', [HomeAQRController::class, 'trackFaqInteraction'])->name('home.faq-track');
     Route::post('/faq/vote', [HomeAQRController::class, 'toggleFaqVote'])->name('home.faq-vote');
+
+    // Urgency Measurement ML [-1..1] Public Demo
+    Route::get('/urgency-demo', [AqrUrgencyDemoController::class, 'publicDemo'])->name('home.urgency-demo');
+    Route::post('/urgency-demo/simulate', [AqrUrgencyDemoController::class, 'simulate'])->name('home.urgency-demo.simulate');
 });
 
 // Demo Routes (using lovable views)

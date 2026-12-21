@@ -188,12 +188,15 @@ export default function Dashboard({
                     <h1 className="text-2xl font-bold text-slate-800 dark:text-white tracking-tight">Dashboard AQR</h1>
                     <p className="text-sm text-slate-500 dark:text-slate-300 mt-1">Ringkasan tiket keluhan dan permintaan secara real-time.</p>
                 </div>
-                {/* <div className="flex items-center gap-3">
-                    <Link href="/dashboard/aqr/tiket/create" className="px-4 py-2 bg-brand-600 text-white rounded-xl text-sm font-medium shadow-soft shadow-brand-500/30 hover:bg-brand-700 transition-colors flex items-center">
-                        <i className="ph ph-plus mr-2 text-lg"></i>
-                        Buat Tiket Baru
+                <div className="flex items-center gap-3">
+                    <Link
+                        href="/dashboard/aqr/urgency-demo"
+                        className="px-4 py-2 bg-brand-600 text-white rounded-lg text-sm font-semibold shadow-soft hover:bg-brand-700 transition-colors inline-flex items-center"
+                    >
+                        <i className="ph-duotone ph-pulse mr-2 text-lg"></i>
+                        Demo Urgensi ML [-1..1]
                     </Link>
-                </div> */}
+                </div>
             </div>
 
             {/* Summary Cards */}

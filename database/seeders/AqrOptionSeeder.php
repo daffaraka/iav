@@ -2,9 +2,9 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
-use Illuminate\Database\Seeder;
 use App\Models\AqrOption;
+use App\Services\AqrUrgencyMeasurementService;
+use Illuminate\Database\Seeder;
 
 class AqrOptionSeeder extends Seeder
 {
@@ -14,7 +14,7 @@ class AqrOptionSeeder extends Seeder
     public function run(): void
     {
         $options = [
-            // Kepsek
+            // Kepsek & Psikolog
             ['nama_option' => 'Karakter, Sikap dan Perilaku Guru', 'kategori_pic' => 'Kepala Sekolah'],
             ['nama_option' => 'Karakter, Sikap dan Perilaku Siswa', 'kategori_pic' => 'Kepala Sekolah'],
             ['nama_option' => 'Kedisiplinan Peraturan Kepegawaian Guru', 'kategori_pic' => 'Kepala Sekolah'],
@@ -33,7 +33,6 @@ class AqrOptionSeeder extends Seeder
             ['nama_option' => 'Karakter, sikap dan perilaku tenaga kependidikan', 'kategori_pic' => 'Kepala TU'],
             ['nama_option' => 'Layanan komunikasi security dan cleaning servis', 'kategori_pic' => 'Kepala TU'],
             ['nama_option' => 'Komunikasi tenaga kependidikan', 'kategori_pic' => 'Kepala TU'],
-            // ['nama_option' => 'Layanan Antar jemput ', 'kategori_pic' => 'Kepala TU'],
             ['nama_option' => 'Layanan keamanan dan keselematan Siswa', 'kategori_pic' => 'Kepala TU'],
             ['nama_option' => 'Layanan kebersihan dan Kerapihan Gedung Sekolah', 'kategori_pic' => 'Kepala TU'],
             ['nama_option' => 'Layanan Ketertiban Sekolah', 'kategori_pic' => 'Kepala TU'],
@@ -66,7 +65,22 @@ class AqrOptionSeeder extends Seeder
         ];
 
         foreach ($options as $option) {
-            AqrOption::create($option);
+            $baseWeight = AqrOption::inferDefaultBaseWeight($option['nama_option'], $option['kategori_pic']);
+            $scale = AqrOption::resolveUrgencyScale($baseWeight);
+
+            AqrOption::updateOrCreate(
+                ['nama_option' => $option['nama_option']],
+                [
+                    'kategori_pic' => $option['kategori_pic'],
+                    'is_aktif' => true,
+                    'base_urgency_weight' => $baseWeight,
+                    'urgency_score' => $baseWeight,
+                    'urgency_level' => $scale['label'],
+                    'jenjang_fokus' => 'SD,SMP,SMA',
+                ]
+            );
         }
+
+        app(AqrUrgencyMeasurementService::class)->syncAllOptions();
     }
 }

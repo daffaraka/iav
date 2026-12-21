@@ -8,6 +8,7 @@ use App\Http\Controllers\AqrOptionController;
 use App\Http\Controllers\AQR\DashboardAQRController;
 use App\Http\Controllers\AQR\ProgresTiketController;
 use App\Http\Controllers\AQR\AnalyticsController;
+use App\Http\Controllers\AQR\AqrUrgencyDemoController;
 
 Route::middleware('auth')->prefix('dashboard/aqr')->name('dashboard.aqr.')->group(function () {
     Route::get('/', [AQRController::class, 'index'])->name('dashboard');
@@ -15,7 +16,9 @@ Route::middleware('auth')->prefix('dashboard/aqr')->name('dashboard.aqr.')->grou
     Route::resource('tiket', TiketController::class);
     Route::resource('progres-tiket', ProgresTiketController::class);
 
-    Route::resource('aqr-option', AqrOptionController::class);
+    Route::middleware('role:super-admin|humas|direktur|koordinator')->group(function () {
+        Route::resource('aqr-option', AqrOptionController::class);
+    });
     
     // Tiket Karyawan
     Route::resource('tiket-karyawan', \App\Http\Controllers\AQR\TiketKaryawanController::class);
@@ -31,6 +34,11 @@ Route::middleware('auth')->prefix('dashboard/aqr')->name('dashboard.aqr.')->grou
     Route::get('analytics', [AnalyticsController::class, 'index'])->name('analytics');
     Route::post('analytics/analyze/{id}', [AnalyticsController::class, 'analyzeTicket'])->name('analytics.analyze');
     Route::post('analytics/bulk-analyze', [AnalyticsController::class, 'bulkAnalyze'])->name('analytics.bulk');
+
+    // Urgency Measurement ML [-1..1] Demo (SD-SMA)
+    Route::get('urgency-demo', [AqrUrgencyDemoController::class, 'index'])->name('urgency-demo');
+    Route::post('urgency-demo/simulate', [AqrUrgencyDemoController::class, 'simulate'])->name('urgency-demo.simulate');
+    Route::post('urgency-demo/recalculate', [AqrUrgencyDemoController::class, 'recalculate'])->name('urgency-demo.recalculate');
     
     // Delete All Tickets
     Route::delete('tiket/delete-all', [TiketController::class, 'deleteAll'])->name('tiket.deleteAll');

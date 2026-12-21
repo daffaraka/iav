@@ -9,6 +9,7 @@ const NAV_ITEMS = [
     { label: 'Pusat Bantuan', href: '/helpdesk/cek-pengirim' },
     { label: 'Buka Tiket', href: '/helpdesk?pengirim=Karyawan' },
     { label: 'Lacak Tiket', href: '/helpdesk/tiket/tracking' },
+    { label: 'Demo Urgensi', href: '/helpdesk/urgency-demo' },
 ];
 
 function HelpdeskPillNav({ compact = false }) {
@@ -110,8 +111,8 @@ export default function HelpdeskLayout({ title = 'Pusat Bantuan AQR', children }
             </div>
 
             {/* Mobile Quick Nav */}
-            <nav className="md:hidden sticky top-0 z-40 px-4 py-2.5 bg-slate-900/95 dark:bg-black/95 backdrop-blur border-b border-slate-800 overflow-x-auto">
-                <div className="flex items-center justify-center gap-5 text-xs font-bold whitespace-nowrap">
+            <nav className="md:hidden sticky top-0 z-40 px-3 py-2.5 bg-slate-900/95 dark:bg-black/95 backdrop-blur border-b border-slate-800 overflow-x-auto">
+                <div className="flex items-center justify-start sm:justify-center gap-4 min-w-max mx-auto px-1 text-xs font-bold whitespace-nowrap">
                     {NAV_ITEMS.map((item) => (
                         <Link
                             key={item.href}
