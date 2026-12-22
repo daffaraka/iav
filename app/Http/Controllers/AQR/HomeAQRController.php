@@ -93,16 +93,16 @@ class HomeAQRController extends Controller
             'judul_kendala' => 'required|string|max:255',
             'detail_kendala' => 'required|string',
             'lokasi_kendala' => 'required_if:pengirim,Warga Sekolah|nullable|string|max:250',
-            'nisn' => 'required_if:pengirim,Warga Sekolah|nullable|string|max:50',
+            'nis' => 'required_if:pengirim,Warga Sekolah|nullable|string|max:50',
             'nama_orangtua' => 'nullable|string|max:100',
             'kendala' => 'required_if:pengirim,Warga Sekolah|nullable|exists:aqr_options,id',
-            'choosefile' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:10240',
+            'choosefile' => 'nullable|file|mimes:jpg,jpeg,png,webp,pdf|max:10240',
         ], [
             'nama.required' => 'Nama lengkap harus diisi.',
             'no_hp.required' => 'Nomor HP harus diisi.',
             'email.required' => 'Email harus diisi.',
             'lokasi_kendala.required_if' => 'Lokasi kendala harus diisi.',
-            'nisn.required_if' => 'NISN harus diisi untuk Warga Sekolah.',
+            'nis.required_if' => 'NIS harus diisi untuk Warga Sekolah.',
             'kendala.required_if' => 'Jenis kritik dan saran harus dipilih.',
         ]);
 
@@ -110,11 +110,12 @@ class HomeAQRController extends Controller
             ? 'Umum'
             : $validated['lokasi_kendala'];
 
+        $siswa = null;
         $siswaId = null;
         if ($pengirim === 'Warga Sekolah') {
-            $siswa = Siswa::where('nisn', $validated['nisn'])->first();
+            $siswa = Siswa::where('nis', trim((string) $validated['nis']))->first();
             if (!$siswa) {
-                return back()->withErrors(['nisn' => 'NISN tidak ditemukan dalam database siswa.'])->withInput();
+                return back()->withErrors(['nis' => 'NIS tidak ditemukan dalam database siswa.'])->withInput();
             }
             $siswaId = $siswa->id;
         }
@@ -160,7 +161,7 @@ class HomeAQRController extends Controller
         }
 
         $tiket = Tiket::create([
-            'nisn' => $validated['nisn'] ?? null,
+            'nisn' => $siswa?->nisn,
             'siswa_id' => $siswaId,
             'no_hp' => $validated['no_hp'],
             'nama' => $validated['nama'],

@@ -129,7 +129,9 @@ export default function WargaSekolahForm({ options = [] }) {
                         className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/40"
                         required
                     />
-                    {nisError && <p className="mt-2 text-xs font-medium text-red-500">{nisError}</p>}
+                    {(nisError || errors.nis) && (
+                        <p className="mt-2 text-xs font-medium text-red-500">{nisError || errors.nis}</p>
+                    )}
                 </div>
 
                 <button
@@ -177,6 +179,9 @@ export default function WargaSekolahForm({ options = [] }) {
                         Ganti NIS
                     </button>
                 </div>
+                {errors.nis && (
+                    <p className="mt-3 text-xs font-medium text-red-500">{errors.nis}</p>
+                )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
