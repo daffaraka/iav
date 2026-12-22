@@ -248,37 +248,67 @@ export default function TiketEdit({
                             </span>
                         </div>
                         <div className="p-6 space-y-5">
-                            {/* Type Pengirim & Kategori */}
-                            <div>
-                                <strong>
-                                    <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
-                                        Type Pengirim
-                                    </label>
-                                </strong>
-                                <div className="flex flex-wrap gap-2">
-                                    <span
-                                        className={`inline-flex px-3 py-1.5 rounded-lg text-sm font-semibold text-white ${tiket.pengirim === "Masyarakat Umum" ? "bg-blue-600" : "bg-amber-500"}`}
-                                    >
-                                        {tiket.pengirim}
-                                    </span>
+                            {/* Ringkasan Klasifikasi Tiket (1 Baris Informatif) */}
+                            {(() => {
+                                const unitRaw = (tiket.lokasi_sekolah || "").trim();
+                                const fallbackUnit = (tiket.lokasi_kendala || "").trim().split(/\s+/).pop() || "";
+                                const unitLabel = unitRaw || (["Cinere", "Jagakarsa", "Pamulang"].includes(fallbackUnit) ? fallbackUnit : "-");
+                                const ranahLabel = tiket.option?.kategori_pic || (tiket.pengirim === "Masyarakat Umum" ? "Humas" : "-");
+                                const ranahBadgeClass =
+                                    ranahLabel === "Kepala Sekolah"
+                                        ? "bg-amber-500 text-white"
+                                        : ranahLabel === "Kepala TU"
+                                          ? "bg-red-600 text-white"
+                                          : ranahLabel === "Psikolog"
+                                            ? "bg-purple-600 text-white"
+                                            : "bg-slate-600 text-white";
 
-                                    {tiket.pengirim === "Warga Sekolah" &&
-                                        tiket.option && (
-                                            <>
-                                                <span
-                                                    className={`inline-flex px-3 py-1.5 rounded-lg text-sm font-semibold text-white ${tiket.option.kategori_pic === "Kepala Sekolah" ? "bg-amber-500" : "bg-red-600"}`}
-                                                >
-                                                    {tiket.option.kategori_pic}
+                                return (
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-row lg:flex-wrap lg:items-start gap-4 sm:gap-6 pb-2 border-b border-surface-100 dark:border-surface-700/70">
+                                        <div>
+                                            <span className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
+                                                Type Pengirim
+                                            </span>
+                                            <span
+                                                className={`inline-flex px-3 py-1.5 rounded-md text-xs font-semibold text-white ${
+                                                    tiket.pengirim === "Masyarakat Umum" ? "bg-blue-600" : "bg-amber-500"
+                                                }`}
+                                            >
+                                                {tiket.pengirim || "-"}
+                                            </span>
+                                        </div>
+
+                                        <div>
+                                            <span className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
+                                                Unit
+                                            </span>
+                                            <span className="inline-flex px-3 py-1.5 rounded-md text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30">
+                                                {unitLabel}
+                                            </span>
+                                        </div>
+
+                                        <div>
+                                            <span className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
+                                                Ranah
+                                            </span>
+                                            <span className={`inline-flex px-3 py-1.5 rounded-md text-xs font-semibold ${ranahBadgeClass}`}>
+                                                {ranahLabel}
+                                            </span>
+                                        </div>
+
+                                        {tiket.option?.nama_option && (
+                                            <div className="min-w-0">
+                                                <span className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
+                                                    Jenis Masalah
                                                 </span>
-                                                <span
-                                                    className={`inline-flex px-3 py-1.5 rounded-lg text-sm font-semibold text-white ${tiket.option.kategori_pic === "Kepala Sekolah" ? "bg-cyan-500" : "bg-slate-500"}`}
-                                                >
+                                                <span className="inline-flex px-3 py-1.5 rounded-md text-xs font-semibold bg-slate-600 text-white dark:bg-slate-700">
                                                     {tiket.option.nama_option}
                                                 </span>
-                                            </>
+                                            </div>
                                         )}
-                                </div>
-                            </div>
+                                    </div>
+                                );
+                            })()}
 
                             {/* Nama */}
                             <div>

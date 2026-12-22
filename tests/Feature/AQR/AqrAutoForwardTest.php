@@ -114,7 +114,6 @@ class AqrAutoForwardTest extends TestCase
             'nis' => '8887771',
             'nama' => 'Siswa Uji AutoForward',
             'nama_orang_tua' => 'Orang Tua Uji',
-            'nik' => '3174010101120001',
             'tempat_lahir' => 'Jakarta',
             'tanggal_lahir' => '2012-01-01',
             'jenis_kelamin' => 'L',
