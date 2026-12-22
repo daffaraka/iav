@@ -10,130 +10,77 @@ use Illuminate\Support\Facades\Auth;
 
 class AQRController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        $user = Auth::user();
+        $unit = $user->unit;
+        $jenjang = $user->jenjang;
+        $isAdmin = $user->hasRole(['super-admin', 'admin']);
 
-        $unit = Auth::user()->unit;
-        $jenjang = Auth::user()->jenjang;
-        $departemen = Auth::user()->departemen;
+        $allowedSumber = ['semua', 'Warga Sekolah', 'Masyarakat Umum'];
+        $sumberInput = (string) $request->query('sumber', 'semua');
+        $sumber = ($isAdmin && in_array($sumberInput, $allowedSumber, true)) ? $sumberInput : 'semua';
 
+        $allowedPeriode = ['all', '4_weeks', 'month', 'year'];
+        $periodeInput = (string) $request->query('periode', 'all');
+        $periode = in_array($periodeInput, $allowedPeriode, true) ? $periodeInput : 'all';
 
+        // Bangun base query sesuai akses role agar KPI, daftar tiket, dan seluruh chart sinkron
+        $baseQuery = Tiket::query();
 
-
-        // dd($unit);
-        if (Auth::user()->hasAnyRole(['super-admin', 'humas'])) {
-
-
-            if (Auth::user()->hasRole(['super-admin', 'admin'])) {
-                $tiketNew = Tiket::where('status', 'New')->count();
-                $tiketProses = Tiket::where('status', 'Proses')->count();
-                $tiketClosed = Tiket::where('status', 'Selesai')->count();
-                $totalTiket = $tiketNew + $tiketProses + $tiketClosed;
-
-                $latestTiket = Tiket::with('option')->where('status', 'New')->latest()->limit(5)->get();
-                $latestProses = Tiket::with('option')->where('status', 'Proses')->latest()->limit(5)->get();
-                $latestSelesai = Tiket::with('option')->where('status', 'Selesai')->latest()->limit(5)->get();
+        if ($user->hasAnyRole(['super-admin', 'humas'])) {
+            if ($isAdmin) {
+                if ($sumber !== 'semua') {
+                    $baseQuery->where('pengirim', $sumber);
+                }
             } else {
-
-                $tiketNew = Tiket::where('status', 'New')->where('pengirim','Masyarakat Umum')->count();
-                $tiketProses = Tiket::where('status', 'Proses')->where('pengirim','Masyarakat Umum')->count();
-                $tiketClosed = Tiket::where('status', 'Selesai')->where('pengirim','Masyarakat Umum')->count();
-                $totalTiket = $tiketNew + $tiketProses + $tiketClosed;
-
-                $latestTiket = Tiket::with('option')->where('status', 'New')->where('pengirim','Masyarakat Umum')->latest()->limit(5)->get();
-                $latestProses = Tiket::with('option')->where('status', 'Proses')->where('pengirim','Masyarakat Umum')->latest()->limit(5)->get();
-                $latestSelesai = Tiket::with('option')->where('status', 'Selesai')->where('pengirim','Masyarakat Umum')->latest()->limit(5)->get();
+                $baseQuery->where('pengirim', 'Masyarakat Umum');
             }
-        } else if (Auth::user()->hasAnyRole(['kepala-tata-usaha', 'kepala-sekolah', 'kepala-psikolog', 'psikolog'])) {
-
-
-            if (Auth::user()->hasRole('kepala-tata-usaha')) {
-
-
-                $tiketKTU = Tiket::with('option')->whereHas('option', function ($query) use ($unit) {
+        } elseif ($user->hasAnyRole(['kepala-tata-usaha', 'kepala-sekolah', 'kepala-psikolog', 'psikolog'])) {
+            if ($user->hasRole('kepala-tata-usaha')) {
+                $baseQuery->whereHas('option', function ($query) {
                     $query->where('kategori_pic', 'Kepala TU');
-                });
-
-                $tiketNew =  (clone $tiketKTU)->where('status', 'New')
-                    ->where('lokasi_sekolah', $unit)->count();
-                $tiketProses = (clone $tiketKTU)->where('status', 'Proses')
-                    ->where('lokasi_sekolah', $unit)->count();
-                $tiketClosed = (clone $tiketKTU)->where('status', 'Selesai')
-                    ->where('lokasi_sekolah', $unit)->count();
-                $totalTiket = $tiketNew + $tiketProses + $tiketClosed;
-
-                $latestTiket = (clone $tiketKTU)->where('status', 'New')
-                    ->where('lokasi_sekolah', $unit)->latest()->limit(5)->get();
-                $latestProses = (clone $tiketKTU)->where('status', 'Proses')
-                    ->where('lokasi_sekolah', $unit)->latest()->limit(5)->get();
-                $latestSelesai = (clone $tiketKTU)->where('status', 'Selesai')
-                    ->where('lokasi_sekolah', $unit)->latest()->limit(5)->get();
-            }
-
-            if (Auth::user()->hasRole('kepala-sekolah')) {
-                $tiketKepsek = Tiket::with('option')->whereHas('option', function ($query) use ($unit) {
+                })->where('lokasi_sekolah', $unit);
+            } elseif ($user->hasRole('kepala-sekolah')) {
+                $baseQuery->whereHas('option', function ($query) {
                     $query->where('kategori_pic', 'Kepala Sekolah');
-                });
-
-
-
-                $tiketNew = (clone $tiketKepsek)->where('status', 'New')->where('lokasi_sekolah', $unit)->count();
-                $tiketProses =  (clone $tiketKepsek)->where('status', 'Proses')->where('lokasi_sekolah', $unit)->count();
-                $tiketClosed =  (clone $tiketKepsek)->where('status', 'Selesai')->where('lokasi_sekolah', $unit)->count();
-                $totalTiket =  $tiketProses + $tiketClosed;
-
-
-                // dd($tiketProses);
-
-                $latestTiket =  (clone $tiketKepsek)->where('status', 'New')->where('lokasi_sekolah', $unit)->latest()->limit(5)->get();
-                $latestProses =  (clone $tiketKepsek)->where('status', 'Proses')->where('lokasi_sekolah', $unit)->latest()->limit(5)->get();
-                $latestSelesai =  (clone $tiketKepsek)->where('status', 'Selesai')->where('lokasi_sekolah', $unit)->latest()->limit(5)->get();
-            }
-
-            if (Auth::user()->hasRole('kepala-psikolog') || Auth::user()->hasRole('psikolog')) {
-                $tiketPsikolog = Tiket::with('option')->whereHas('option', function ($query) {
+                })->where('lokasi_sekolah', $unit);
+            } elseif ($user->hasRole('kepala-psikolog') || $user->hasRole('psikolog')) {
+                $baseQuery->whereHas('option', function ($query) {
                     $query->where('kategori_pic', 'Psikolog');
                 });
 
                 if ($unit !== 'BPS') {
-                    $tiketPsikolog->where('jenjang', $jenjang)->where('lokasi_sekolah', $unit);
+                    $baseQuery->where('jenjang', $jenjang)->where('lokasi_sekolah', $unit);
                 }
-
-                $tiketNew = (clone $tiketPsikolog)->where('status', 'New')->count();
-                $tiketProses = (clone $tiketPsikolog)->where('status', 'Proses')->count();
-                $tiketClosed = (clone $tiketPsikolog)->where('status', 'Selesai')->count();
-                $totalTiket = $tiketNew + $tiketProses + $tiketClosed;
-
-                $latestTiket = (clone $tiketPsikolog)->where('status', 'New')->latest()->limit(5)->get();
-                $latestProses = (clone $tiketPsikolog)->where('status', 'Proses')->latest()->limit(5)->get();
-                $latestSelesai = (clone $tiketPsikolog)->where('status', 'Selesai')->latest()->limit(5)->get();
             }
-
-
-
-
         } else {
-
-            $tiketPIC = Tiket::with('option');
-
-            $tiketNew =  (clone $tiketPIC)->where('status', 'New')->where('lokasi_sekolah', $unit)->where('pic_id', auth()->user()->id)->count();
-            $tiketProses = (clone $tiketPIC)->where('status', 'Proses')->where('lokasi_sekolah', $unit)->where('pic_id', auth()->user()->id)->count();
-            $tiketClosed = (clone $tiketPIC)->where('status', 'Selesai')->where('lokasi_sekolah', $unit)->where('pic_id', auth()->user()->id)->count();
-            $totalTiket = $tiketNew + $tiketProses + $tiketClosed;
-
-            $latestTiket = (clone $tiketPIC)->where('status', 'New')->where('lokasi_sekolah', $unit)->latest()->limit(5)->where('pic_id', auth()->user()->id)->get();
-            $latestProses = (clone $tiketPIC)->where('status', 'Proses')->where('lokasi_sekolah', $unit)->where('pic_id', auth()->user()->id)->latest()->limit(5)->get();
-            $latestSelesai = (clone $tiketPIC)->where('status', 'Selesai')->where('lokasi_sekolah', $unit)->where('pic_id', auth()->user()->id)->latest()->limit(5)->get();
+            $baseQuery->where('lokasi_sekolah', $unit)->where('pic_id', $user->id);
         }
 
+        // Terapkan filter periode ke baseQuery agar KPI, kolom tiket, dan semua chart sebanding
+        switch ($periode) {
+            case '4_weeks':
+                $baseQuery->where('created_at', '>=', \Carbon\Carbon::now()->subWeeks(4)->startOfDay());
+                break;
+            case 'month':
+                $baseQuery->where('created_at', '>=', \Carbon\Carbon::now()->startOfMonth());
+                break;
+            case 'year':
+                $baseQuery->where('created_at', '>=', \Carbon\Carbon::now()->startOfYear());
+                break;
+            default:
+                break;
+        }
 
+        $tiketNew = (clone $baseQuery)->where('status', 'New')->count();
+        $tiketProses = (clone $baseQuery)->where('status', 'Proses')->count();
+        $tiketClosed = (clone $baseQuery)->where('status', 'Selesai')->count();
+        $totalTiket = $tiketNew + $tiketProses + $tiketClosed;
 
-        // dd($totalTiket);
-
-
-        // dd(str_contains(Tiket::first()->lokasi_kendala,'TK'));
-
-
+        $latestTiket = (clone $baseQuery)->with('option')->where('status', 'New')->latest()->limit(5)->get();
+        $latestProses = (clone $baseQuery)->with('option')->where('status', 'Proses')->latest()->limit(5)->get();
+        $latestSelesai = (clone $baseQuery)->with('option')->where('status', 'Selesai')->latest()->limit(5)->get();
 
         // Chart Data
         $pieChartData = [
@@ -142,20 +89,24 @@ class AQRController extends Controller
             ['name' => 'Selesai', 'y' => $tiketClosed]
         ];
 
-        // Bar Chart Data - Weekly by Location (PHP-based grouping to prevent misalignment and support dev data)
-        $latestTicketDate = Tiket::max('created_at');
-        if ($latestTicketDate) {
-            $latestCarbon = \Carbon\Carbon::parse($latestTicketDate);
-            $startDate = (clone $latestCarbon)->subWeeks(3)->startOfWeek();
-            $tickets = Tiket::where('created_at', '>=', $startDate)->get();
-            
+        // Bar Chart Data - Weekly by Location (sinkron dengan baseQuery & filter periode)
+        $tickets = (clone $baseQuery)->orderBy('created_at')->get();
+        if ($periode === '4_weeks') {
+            $anchor = \Carbon\Carbon::now();
             $weekLabels = [];
             for ($i = 3; $i >= 0; $i--) {
-                $weekLabels[] = (clone $latestCarbon)->subWeeks($i)->weekOfYear;
+                $weekLabels[] = (clone $anchor)->subWeeks($i)->weekOfYear;
             }
             $weekLabels = array_values(array_unique($weekLabels));
+        } elseif ($tickets->isNotEmpty()) {
+            $weekLabels = $tickets
+                ->map(fn($t) => \Carbon\Carbon::parse($t->created_at)->weekOfYear)
+                ->unique()
+                ->values()
+                ->take(-8)
+                ->values()
+                ->toArray();
         } else {
-            $tickets = collect();
             $now = \Carbon\Carbon::now();
             $weekLabels = [];
             for ($i = 3; $i >= 0; $i--) {
@@ -170,7 +121,7 @@ class AQRController extends Controller
             $data = [];
             foreach ($weekLabels as $week) {
                 $count = $tickets->filter(function ($ticket) use ($location, $week) {
-                    return $ticket->lokasi_kendala === $location && 
+                    return $ticket->lokasi_kendala === $location &&
                            \Carbon\Carbon::parse($ticket->created_at)->weekOfYear === $week;
                 })->count();
                 $data[] = $count;
@@ -181,21 +132,20 @@ class AQRController extends Controller
             ];
         }
 
-        // Grouping by lokasi_kendala
-        $lokasiChartData = Tiket::selectRaw('lokasi_kendala, COUNT(*) as total')
+        // Grouping by lokasi_kendala (terfilter role & periode)
+        $lokasiChartData = (clone $baseQuery)
+            ->selectRaw('lokasi_kendala, COUNT(*) as total')
             ->groupBy('lokasi_kendala')
             ->get()
             ->map(fn($item) => ['name' => $item->lokasi_kendala ?: 'Tidak Diketahui', 'y' => (int) $item->total])
             ->toArray();
 
-        $typePengirimChart = Tiket::selectRaw('pengirim, COUNT(*) as total_pengirim')
+        $typePengirimChart = (clone $baseQuery)
+            ->selectRaw('pengirim, COUNT(*) as total_pengirim')
             ->groupBy('pengirim')
             ->get()
             ->map(fn($item) => ['name' => $item->pengirim ?: 'Tidak Diketahui', 'y' => (int) $item->total_pengirim])
             ->toArray();
-
-
-        // dd($barChartData);
 
         return \Inertia\Inertia::render('AQR/dashboard-aqr', [
             'stats' => [
@@ -215,7 +165,12 @@ class AQRController extends Controller
             'listPsikolog' => User::whereHas('roles', function ($q) {
                 $q->whereIn('name', ['psikolog', 'kepala-psikolog']);
             })->get(),
-            'userRoles' => Auth::user()->getRoleNames()
+            'userRoles' => $user->getRoleNames(),
+            'isAdmin' => $isAdmin,
+            'filters' => [
+                'sumber' => $sumber,
+                'periode' => $periode,
+            ],
         ]);
     }
 }

@@ -1,5 +1,5 @@
-import React, { useMemo } from 'react';
-import { Head, Link } from '@inertiajs/react';
+import React, { useMemo, useState } from 'react';
+import { Head, router } from '@inertiajs/react';
 import Chart from 'react-apexcharts';
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout';
 import { useTheme } from '../../Contexts/ThemeContext';
@@ -8,6 +8,7 @@ import { UnitBadge, JenjangBadge, RoleBadge } from '../../Components/TableBadges
 import AqrSummaryCards from './Components/AqrSummaryCards';
 import AqrTicketColumnCard from './Components/AqrTicketColumnCard';
 import AqrChartCard from './Components/AqrChartCard';
+import AqrDashboardFilters, { getPeriodLabel } from './Components/AqrDashboardFilters';
 import {
     buildLokasiDonutOptions,
     buildMainChartOptions,
@@ -19,6 +20,7 @@ import {
 
 const ALLOWED_NEW_TICKET_ROLES = [
     'super-admin',
+    'admin',
     'kepala-tata-usaha',
     'kepala-psikolog',
     'humas',
@@ -42,9 +44,28 @@ export default function Dashboard({
     lokasiChartData = [],
     typePengirimChart = [],
     listPsikolog = [],
-    userRoles = []
+    userRoles = [],
+    isAdmin = false,
+    filters = { sumber: 'semua', periode: 'all' }
 }) {
     const { isDarkMode } = useTheme();
+    const [isFiltering, setIsFiltering] = useState(false);
+
+    const handleFilterChange = (patch) => {
+        const nextFilters = {
+            sumber: isAdmin ? (patch.sumber ?? filters.sumber ?? 'semua') : undefined,
+            periode: patch.periode ?? filters.periode ?? 'all',
+        };
+        router.get('/dashboard/aqr', nextFilters, {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+            onStart: () => setIsFiltering(true),
+            onFinish: () => setIsFiltering(false),
+        });
+    };
+
+    const periodLabel = getPeriodLabel(filters?.periode);
 
     const canSeeNewTickets = useMemo(() => {
         if (!Array.isArray(userRoles)) return false;
@@ -115,20 +136,17 @@ export default function Dashboard({
         <AuthenticatedLayout>
             <Head title="AQR Dashboard" />
 
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
                 <div>
                     <h1 className="text-2xl font-bold text-slate-800 dark:text-white tracking-tight">Dashboard AQR</h1>
                     <p className="text-sm text-slate-500 dark:text-slate-300 mt-1">Ringkasan tiket keluhan dan permintaan secara real-time.</p>
                 </div>
-                <div className="flex items-center gap-3">
-                    <Link
-                        href="/dashboard/aqr/urgency-demo"
-                        className="px-4 py-2 bg-brand-600 text-white rounded-lg text-sm font-semibold shadow-soft hover:bg-brand-700 transition-colors inline-flex items-center"
-                    >
-                        <i className="ph-duotone ph-pulse mr-2 text-lg"></i>
-                        Demo Urgensi ML [-1..1]
-                    </Link>
-                </div>
+                <AqrDashboardFilters
+                    filters={filters}
+                    isAdmin={isAdmin}
+                    onChange={handleFilterChange}
+                    disabled={isFiltering}
+                />
             </div>
 
             <AqrSummaryCards stats={stats} canSeeNewTickets={canSeeNewTickets} />
@@ -181,11 +199,11 @@ export default function Dashboard({
 
             <div className={`grid grid-cols-1 lg:grid-cols-3 ${hasBarData && hasStatusData ? 'items-stretch' : 'items-start'} gap-6 mt-6`}>
                 <AqrChartCard
-                    title="Tren Tiket Berdasarkan Lokasi (4 Minggu Terakhir)"
+                    title={`Tren Tiket Berdasarkan Lokasi (${periodLabel})`}
                     hasData={hasBarData}
                     emptyIcon="ph-duotone ph-chart-bar"
                     emptyMessage="Belum ada data tren tiket."
-                    emptyDescription="Grafik akan tampil otomatis setelah ada tiket masuk dalam 4 minggu terakhir."
+                    emptyDescription={`Grafik akan tampil otomatis setelah ada tiket masuk pada periode ${periodLabel.toLowerCase()}.`}
                     className="lg:col-span-2"
                 >
                     <Chart className="w-full" options={mainChartOptions} series={barChartData} type="bar" height={380} />
@@ -198,7 +216,7 @@ export default function Dashboard({
                     emptyMessage="Belum ada data status tiket."
                     emptyDescription="Distribusi status akan muncul saat terdapat minimal 1 tiket."
                 >
-                    <Chart options={statusDonutOptions} series={statusSeries} type="donut" height={280} />
+                    <Chart options={statusDonutOptions} series={statusSeries} type="donut" height={320} />
                 </AqrChartCard>
             </div>
 

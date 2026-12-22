@@ -42,7 +42,9 @@ export default function AqrTicketColumnCard({
                                 className="p-3 rounded-xl border border-surface-100 dark:border-surface-700 hover:border-brand-300 dark:hover:border-brand-700 hover:bg-surface-50 dark:hover:bg-surface-700/50 transition-colors group"
                             >
                                 <div className="flex justify-between items-start mb-2">
-                                    <span className="text-xs font-bold text-slate-700 dark:text-slate-300">{tiket.kode_tiket}</span>
+                                    <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                                        {tiket.no_tiket || tiket.kode_tiket ? `#${tiket.no_tiket || tiket.kode_tiket}` : '-'}
+                                    </span>
                                     <span className="text-[10px] text-slate-500">{formatDate(tiket.created_at)}</span>
                                 </div>
                                 <Link href={`/dashboard/aqr/tiket/${tiket.id}`} className="block">

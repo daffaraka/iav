@@ -120,7 +120,7 @@ export function buildStatusDonutOptions(labels, isDarkMode) {
         isDarkMode,
         colors: AQR_STATUS_COLORS,
         totalLabel: 'Total Tiket',
-        showLegend: false
+        showLegend: true
     });
 }
 
