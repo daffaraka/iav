@@ -19,7 +19,6 @@ class MasterSiswa extends Model
         'nama_orang_tua',
         'nama_ayah',
         'nama_ibu',
-        'nik',
         'tempat_lahir',
         'tanggal_lahir',
         'jenis_kelamin',

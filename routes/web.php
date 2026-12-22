@@ -190,6 +190,15 @@ Route::middleware('auth')->group(function () {
         Route::get('/template', [\App\Http\Controllers\NewMigration\SiswaSqlGeneratorController::class, 'downloadTemplate'])->name('template');
     });
 
+    // === Master Siswa Index, Show & Edit (ditempatkan setelah prefix siswa/sql-generator agar tidak bentrok) ===
+    Route::get('siswa', [MasterSiswaController::class, 'index'])->name('siswa.index');
+    Route::middleware(['role:super-admin|humas|direktur|koordinator'])->group(function () {
+        Route::get('siswa/{siswa}/edit', [MasterSiswaController::class, 'edit'])->whereNumber('siswa')->name('siswa.edit');
+        Route::put('siswa/{siswa}', [MasterSiswaController::class, 'update'])->whereNumber('siswa')->name('siswa.update');
+        Route::post('siswa/{siswa}', [MasterSiswaController::class, 'update'])->whereNumber('siswa');
+        Route::get('siswa/{siswa}', [MasterSiswaController::class, 'show'])->whereNumber('siswa')->name('siswa.show');
+    });
+
     require __DIR__ . '/aqr.php';
     require __DIR__ . '/avicenna_way.php';
 });
@@ -204,8 +213,6 @@ if (app()->environment('local')) {
 }
 Route::get('siswa/{siswa}/qrcode', [App\Http\Controllers\MasterSiswaController::class, 'generateQrCode'])->name('siswa.generateQrCode');
 
-
-Route::get('siswa', [App\Http\Controllers\MasterSiswaController::class, 'index'])->name('siswa.index');
 
 // === Error Pages Preview & Global Fallback ===
 Route::get('/errors/preview/{status?}', [\App\Http\Controllers\NewMigration\ErrorPageController::class, 'preview'])

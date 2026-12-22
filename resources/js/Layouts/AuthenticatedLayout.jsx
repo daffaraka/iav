@@ -87,6 +87,7 @@ export default function AuthenticatedLayout({ children }) {
                     only: ['notifications'],
                     preserveState: true,
                     preserveScroll: true,
+                    showProgress: false,
                 });
             }
         };
