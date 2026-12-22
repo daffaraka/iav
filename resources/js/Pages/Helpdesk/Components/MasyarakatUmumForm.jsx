@@ -8,7 +8,6 @@ export default function MasyarakatUmumForm() {
         email: '',
         no_hp: '',
         judul_kendala: '',
-        lokasi_kendala: '',
         detail_kendala: '',
         choosefile: null,
     });
@@ -62,35 +61,17 @@ export default function MasyarakatUmumForm() {
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                    <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Judul Pertanyaan / Laporan</label>
-                    <input
-                        type="text"
-                        value={data.judul_kendala}
-                        onChange={(e) => setData('judul_kendala', e.target.value)}
-                        placeholder="Contoh: Informasi PPDB SD Cinere"
-                        className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white"
-                        required
-                    />
-                    {errors.judul_kendala && <p className="mt-1 text-xs text-red-500">{errors.judul_kendala}</p>}
-                </div>
-                <div>
-                    <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Lokasi / Cabang Tujuan</label>
-                    <select
-                        value={data.lokasi_kendala}
-                        onChange={(e) => setData('lokasi_kendala', e.target.value)}
-                        className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white"
-                        required
-                    >
-                        <option value="">Pilih Cabang</option>
-                        <option value="Cinere">Avicenna Cinere</option>
-                        <option value="Jagakarsa">Avicenna Jagakarsa</option>
-                        <option value="Pamulang">Avicenna Pamulang</option>
-                        <option value="Umum">Umum / Yayasan</option>
-                    </select>
-                    {errors.lokasi_kendala && <p className="mt-1 text-xs text-red-500">{errors.lokasi_kendala}</p>}
-                </div>
+            <div>
+                <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Judul Pertanyaan / Laporan</label>
+                <input
+                    type="text"
+                    value={data.judul_kendala}
+                    onChange={(e) => setData('judul_kendala', e.target.value)}
+                    placeholder="Contoh: Informasi PPDB SD Cinere"
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white"
+                    required
+                />
+                {errors.judul_kendala && <p className="mt-1 text-xs text-red-500">{errors.judul_kendala}</p>}
             </div>
 
             <div>

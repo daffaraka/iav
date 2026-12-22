@@ -92,7 +92,7 @@ class HomeAQRController extends Controller
             'email' => 'required|email|max:100',
             'judul_kendala' => 'required|string|max:255',
             'detail_kendala' => 'required|string',
-            'lokasi_kendala' => 'required|string|max:250',
+            'lokasi_kendala' => 'required_if:pengirim,Warga Sekolah|nullable|string|max:250',
             'nisn' => 'required_if:pengirim,Warga Sekolah|nullable|string|max:50',
             'nama_orangtua' => 'nullable|string|max:100',
             'kendala' => 'required_if:pengirim,Warga Sekolah|nullable|exists:aqr_options,id',
@@ -101,10 +101,14 @@ class HomeAQRController extends Controller
             'nama.required' => 'Nama lengkap harus diisi.',
             'no_hp.required' => 'Nomor HP harus diisi.',
             'email.required' => 'Email harus diisi.',
-            'lokasi_kendala.required' => 'Lokasi kendala harus diisi.',
+            'lokasi_kendala.required_if' => 'Lokasi kendala harus diisi.',
             'nisn.required_if' => 'NISN harus diisi untuk Warga Sekolah.',
             'kendala.required_if' => 'Jenis kritik dan saran harus dipilih.',
         ]);
+
+        $lokasiKendala = $pengirim === 'Masyarakat Umum'
+            ? 'Umum'
+            : $validated['lokasi_kendala'];
 
         $siswaId = null;
         if ($pengirim === 'Warga Sekolah') {
@@ -131,7 +135,7 @@ class HomeAQRController extends Controller
         $unit = '';
 
         if ($pengirim === 'Warga Sekolah' && $option) {
-            $lokasiParts = explode(' ', trim($validated['lokasi_kendala']));
+            $lokasiParts = explode(' ', trim($lokasiKendala));
             $jenjang = $lokasiParts[0] ?? null;
             $unit = end($lokasiParts) ?: '';
 
@@ -164,7 +168,7 @@ class HomeAQRController extends Controller
             'email' => $validated['email'],
             'judul_kendala' => $validated['judul_kendala'],
             'jenjang' => $jenjang,
-            'lokasi_kendala' => $validated['lokasi_kendala'],
+            'lokasi_kendala' => $lokasiKendala,
             'detail_kendala' => $validated['detail_kendala'],
             'lokasi_sekolah' => $unit,
             'status' => 'New',
