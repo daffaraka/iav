@@ -199,6 +199,17 @@ Route::middleware('auth')->group(function () {
         Route::get('siswa/{siswa}', [MasterSiswaController::class, 'show'])->whereNumber('siswa')->name('siswa.show');
     });
 
+    // === NEW MIGRATION: Operasional (Manajemen & Monitoring All Data) ===
+    Route::prefix('operasional')
+        ->name('operasional.')
+        ->middleware(['role:super-admin'])
+        ->group(function () {
+            Route::get('/', [\App\Http\Controllers\NewMigration\OperasionalDataController::class, 'index'])->name('index');
+            Route::delete('/row', [\App\Http\Controllers\NewMigration\OperasionalDataController::class, 'destroyRow'])->name('destroy-row');
+            Route::delete('/bulk', [\App\Http\Controllers\NewMigration\OperasionalDataController::class, 'destroyBulk'])->name('destroy-bulk');
+            Route::delete('/truncate', [\App\Http\Controllers\NewMigration\OperasionalDataController::class, 'truncate'])->name('truncate');
+        });
+
     require __DIR__ . '/aqr.php';
     require __DIR__ . '/avicenna_way.php';
 });
