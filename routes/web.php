@@ -1,35 +1,33 @@
 <?php
 
-use App\Models\Wig;
-use App\Models\TaskProcess;
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\WigController;
-use App\Http\Controllers\UserController;
-use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\SekolahController;
 use App\Http\Controllers\AqrOptionController;
+use App\Http\Controllers\ChecklistController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\QRCodeGenerator;
-use App\Http\Controllers\PenjemputanHarianController;
-use App\Http\Controllers\MasterPtController;
 use App\Http\Controllers\DepartementController;
-use App\Http\Controllers\LeadMeasureController;
-use App\Http\Controllers\TaskProcessController;
-use App\Http\Controllers\WigProgressController;
-use App\Http\Controllers\PrestasiSiswaController;
-use App\Http\Controllers\PrestasiGuruController;
-use App\Http\Controllers\PersebaranPtController;
-use App\Http\Controllers\LowonganApplyController;
-use App\Http\Controllers\PersebaranPtnController;
-use App\Http\Controllers\LowonganProgressController;
-use App\Http\Controllers\LowonganPekerjaanController;
-use App\Http\Controllers\RoleController;
-use App\Http\Controllers\TopikPermasalahanController;
 use App\Http\Controllers\FeaturedQuestionController;
-use App\Http\Controllers\MasterSiswaController;
+use App\Http\Controllers\LeadMeasureController;
+use App\Http\Controllers\LowonganApplyController;
+use App\Http\Controllers\LowonganPekerjaanController;
+use App\Http\Controllers\LowonganProgressController;
 use App\Http\Controllers\MasterGuruController;
 use App\Http\Controllers\MasterKelasController;
-
+use App\Http\Controllers\MasterPtController;
+use App\Http\Controllers\MasterSiswaController;
+use App\Http\Controllers\PenjemputanHarianController;
+use App\Http\Controllers\PersebaranPtController;
+use App\Http\Controllers\PersebaranPtnController;
+use App\Http\Controllers\PrestasiGuruController;
+use App\Http\Controllers\PrestasiSiswaController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\QRCodeGenerator;
+use App\Http\Controllers\RoleController;
+use App\Http\Controllers\SekolahController;
+use App\Http\Controllers\TaskProcessController;
+use App\Http\Controllers\TopikPermasalahanController;
+use App\Http\Controllers\UserController;
+use App\Http\Controllers\WigController;
+use App\Http\Controllers\WigProgressController;
+use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/', function () {
@@ -134,7 +132,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/', [\App\Http\Controllers\NewMigration\HrisMasterController::class, 'index'])->name('index');
             Route::post('/sync', [\App\Http\Controllers\NewMigration\HrisMasterController::class, 'sync'])->name('sync');
             Route::post('/provision', [\App\Http\Controllers\NewMigration\HrisMasterController::class, 'provision'])->name('provision');
-            Route::post('/link', [\App\Http\Controllers\NewMigration\HrisMasterController::class, 'linkUser'])->name('link');
+            Route::post('/link', [\App\Http\Controllers\NewMigration\HrisMasterController::class, 'link'])->name('link');
             Route::put('/mappings/{mapping}', [\App\Http\Controllers\NewMigration\HrisMasterController::class, 'updateMapping'])->name('mappings.update');
         });
 
@@ -167,7 +165,6 @@ Route::middleware('auth')->group(function () {
     Route::prefix('audit-log')->name('audit-log.')->group(function () {
         Route::get('/', [\App\Http\Controllers\NewMigration\AuditLogController::class, 'index'])->name('index');
         Route::get('/export', [\App\Http\Controllers\NewMigration\AuditLogController::class, 'export'])->name('export');
-        Route::post('/client-event', [\App\Http\Controllers\NewMigration\ClientAuditLogController::class, 'store'])->name('client-event');
     });
 
 
@@ -236,6 +233,10 @@ if (app()->environment('local')) {
 }
 Route::get('siswa/{siswa}/qrcode', [App\Http\Controllers\MasterSiswaController::class, 'generateQrCode'])->name('siswa.generateQrCode');
 
+// === Frontend Browser Audit Event Endpoint (Public + Authenticated, Rate-Limited) ===
+Route::post('/audit-log/client-event', [\App\Http\Controllers\NewMigration\ClientAuditLogController::class, 'store'])
+    ->middleware('throttle:20,1')
+    ->name('audit-log.client-event');
 
 // === Error Pages Preview & Global Fallback ===
 Route::get('/errors/preview/{status?}', [\App\Http\Controllers\NewMigration\ErrorPageController::class, 'preview'])
