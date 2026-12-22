@@ -10,3 +10,4 @@ Artisan::command('inspire', function () {
 
 Schedule::command('notifications:task-due-reminders')->dailyAt('07:30');
 Schedule::command('activitylog:clean')->weeklyOn(0, '02:00');
+Schedule::command('hris:sync-employees --mode=full')->dailyAt('05:00')->withoutOverlapping();

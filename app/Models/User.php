@@ -5,8 +5,11 @@ namespace App\Models;
 use App\Traits\AuditableModel;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Models\NewMigration\HrisEmployee;
 use App\Models\NewMigration\NotificationPreference;
 use App\Models\Wig;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -24,18 +27,31 @@ class User extends Authenticatable
      * @var array<int, string>
      */
     protected $fillable = [
+        'hris_employee_id',
+        'hris_karyawan_id',
+        'hris_pin',
         'kode_karyawan',
         'name',
         'email',
         'password',
         'username',
-        'nip',
         'unit',
         'jenjang',
         'departemen',
         'dept_id',
         'no_hp',
         'jabatan',
+        'st_kerja',
+        'jenis_karyawan',
+        'is_active',
+        'is_hris_managed',
+        'tgl_masuk',
+        'tgl_keluar',
+        'hris_unit_id',
+        'hris_jabatan_id',
+        'hris_posisi_id',
+        'hris_updated_on',
+        'last_hris_synced_at',
         'kelas',
         'sub_kelas',
     ];
@@ -62,7 +78,28 @@ class User extends Authenticatable
             'password' => 'hashed',
             'unit' => 'string',
             'jenjang' => 'string',
+            'is_active' => 'boolean',
+            'is_hris_managed' => 'boolean',
+            'tgl_masuk' => 'date',
+            'tgl_keluar' => 'date',
+            'hris_updated_on' => 'datetime',
+            'last_hris_synced_at' => 'datetime',
         ];
+    }
+
+    public function hrisEmployee(): BelongsTo
+    {
+        return $this->belongsTo(HrisEmployee::class, 'hris_employee_id');
+    }
+
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->where('is_active', true);
+    }
+
+    public function scopeHrisManaged(Builder $query): Builder
+    {
+        return $query->where('is_hris_managed', true);
     }
 
 

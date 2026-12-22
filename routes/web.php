@@ -126,6 +126,18 @@ Route::middleware('auth')->group(function () {
         Route::resource('master-label', \App\Http\Controllers\MasterLabelController::class)->except(['create', 'edit', 'show']);
     });
 
+    // === NEW MIGRATION: Master Data HRIS & Sinkronisasi Users ===
+    Route::prefix('master-data/hris')
+        ->name('hris-master.')
+        ->middleware(['role:super-admin|humas|direktur'])
+        ->group(function () {
+            Route::get('/', [\App\Http\Controllers\NewMigration\HrisMasterController::class, 'index'])->name('index');
+            Route::post('/sync', [\App\Http\Controllers\NewMigration\HrisMasterController::class, 'sync'])->name('sync');
+            Route::post('/provision', [\App\Http\Controllers\NewMigration\HrisMasterController::class, 'provision'])->name('provision');
+            Route::post('/link', [\App\Http\Controllers\NewMigration\HrisMasterController::class, 'linkUser'])->name('link');
+            Route::put('/mappings/{mapping}', [\App\Http\Controllers\NewMigration\HrisMasterController::class, 'updateMapping'])->name('mappings.update');
+        });
+
     // Routing json
     Route::post('get-wig-by-id/{id}', [WigProgressController::class, 'getWigById'])->name('getWigId');
     Route::post('wig-chart/{id}', [WigController::class, 'wigChart'])->name('wig.chart');

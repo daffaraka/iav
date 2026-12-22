@@ -50,12 +50,18 @@ export default function UserShow({ user }) {
 
                         <div className="w-full pt-6 border-t border-surface-100 dark:border-surface-700 space-y-3 text-left">
                             <div className="flex justify-between items-center">
-                                <span className="text-sm text-slate-500 dark:text-slate-400">Kode Karyawan</span>
+                                <span className="text-sm text-slate-500 dark:text-slate-400">NIK / Kode Karyawan</span>
                                 <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">{user.employee_code || user.kode_karyawan || '-'}</span>
                             </div>
                             <div className="flex justify-between items-center">
-                                <span className="text-sm text-slate-500 dark:text-slate-400">Jabatan</span>
+                                <span className="text-sm text-slate-500 dark:text-slate-400">Jabatan / Posisi</span>
                                 <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">{user.jabatan || user.position || '-'}</span>
+                            </div>
+                            <div className="flex justify-between items-center">
+                                <span className="text-sm text-slate-500 dark:text-slate-400">Status Kerja (HRIS)</span>
+                                <span className={`inline-flex px-2 py-0.5 rounded-md text-xs font-semibold ${user.is_active ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400' : 'bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-400'}`}>
+                                    {user.st_kerja || (user.is_active ? 'AKTIF' : 'NON-AKTIF')}
+                                </span>
                             </div>
                             <div className="flex justify-between items-center">
                                 <span className="text-sm text-slate-500 dark:text-slate-400">Unit</span>
@@ -80,9 +86,9 @@ export default function UserShow({ user }) {
                                     </div>
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">NIP</label>
+                                    <label className="block text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">PIN / ID HRIS</label>
                                     <div className="text-base text-slate-800 dark:text-slate-200 font-medium bg-surface-50 dark:bg-surface-900/50 px-4 py-2.5 rounded-xl border border-surface-100 dark:border-surface-700">
-                                        {user.nip || 'Tidak diatur'}
+                                        {user.hris_karyawan_id ? `PIN ${user.hris_pin || user.hris_karyawan_id} (ID ${user.hris_karyawan_id})` : 'Belum tertaut HRIS'}
                                     </div>
                                 </div>
                                 <div>

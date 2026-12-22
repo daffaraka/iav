@@ -103,7 +103,7 @@ export default function UserCreate({ roles }) {
                         <div className="space-y-6">
                             <div>
                                 <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                                    Kode Karyawan
+                                    NIK / Kode Karyawan
                                 </label>
                                 <input
                                     type="text"
@@ -116,7 +116,7 @@ export default function UserCreate({ roles }) {
 
                             <div>
                                 <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                                    Jabatan
+                                    Jabatan / Posisi
                                 </label>
                                 <input
                                     type="text"

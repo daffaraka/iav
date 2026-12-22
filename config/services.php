@@ -35,4 +35,13 @@ return [
         'api_key' => env('GEMINI_API_KEY'),
     ],
 
+    'hris' => [
+        'base_url' => rtrim((string) env('HRIS_API_BASE_URL', 'https://hris.sekolah-avicenna.sch.id/hris/api'), '/'),
+        'username' => env('HRIS_API_USER'),
+        'password' => env('HRIS_API_PASS'),
+        'timeout' => (int) env('HRIS_API_TIMEOUT', 20),
+        'sync_enabled' => filter_var(env('HRIS_SYNC_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+        'default_password' => env('HRIS_DEFAULT_USER_PASSWORD', 'Avicenna123!'),
+    ],
+
 ];

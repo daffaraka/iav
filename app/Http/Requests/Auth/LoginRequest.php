@@ -49,6 +49,15 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        $authenticatedUser = Auth::user();
+        if ($authenticatedUser && $authenticatedUser->is_active === false) {
+            Auth::logout();
+
+            throw ValidationException::withMessages([
+                'email' => 'Akun Anda berstatus non-aktif sesuai data kepegawaian HRIS. Hubungi admin jika ini kekeliruan.',
+            ]);
+        }
+
         RateLimiter::clear($this->throttleKey());
     }
 
