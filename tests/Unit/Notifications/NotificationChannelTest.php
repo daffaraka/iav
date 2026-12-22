@@ -183,9 +183,11 @@ test('notification payload includes action label and detailed ticket metadata', 
         'kategori_pic' => 'Kepala TU',
     ]);
 
+    $longTitle = str_repeat('Proyektor ruang kelas mati total ', 5);
+
     $tiket = new Tiket([
         'no_tiket' => 'AQR-META-01',
-        'judul_kendala' => 'Proyektor mati total',
+        'judul_kendala' => $longTitle,
         'nama' => 'Budi Santoso',
         'status' => 'New',
         'jenjang' => 'SMP',
@@ -197,7 +199,10 @@ test('notification payload includes action label and detailed ticket metadata', 
 
     $payload = (new TiketNotification($tiket, 'Tiket bantuan baru dari Budi Santoso', 'new'))->toArray($user);
 
-    expect($payload['action_label'])->toBe('Lihat Detail Tiket')
+    expect($payload['title'])->toBe('Tiket Baru : AQR-META-01')
+        ->and(mb_strlen($payload['message']))->toBeLessThanOrEqual(103)
+        ->and($payload['message'])->toStartWith('Proyektor ruang kelas mati total')
+        ->and($payload['action_label'])->toBe('Lihat Detail Tiket')
         ->and($payload['meta'])->toMatchArray([
             'No. Tiket' => 'AQR-META-01',
             'Jenis Masalah' => 'Kerusakan Fasilitas Kelas',

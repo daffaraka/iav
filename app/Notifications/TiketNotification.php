@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\NewMigration\NotificationPreference;
 use App\Models\Tiket;
+use Illuminate\Support\Str;
 
 class TiketNotification extends BaseAppNotification
 {
@@ -21,7 +22,7 @@ class TiketNotification extends BaseAppNotification
     protected function notificationTitle(): string
     {
         return match ($this->tipe) {
-            'new' => 'Tiket AQR Baru: ' . $this->tiket->no_tiket,
+            'new' => 'Tiket Baru : ' . $this->tiket->no_tiket,
             'disposisi' => 'Disposisi Tiket: ' . $this->tiket->no_tiket,
             'respon' => 'Respon Baru pada Tiket ' . $this->tiket->no_tiket,
             'proses' => 'Tiket Sedang Diproses: ' . $this->tiket->no_tiket,
@@ -32,6 +33,10 @@ class TiketNotification extends BaseAppNotification
 
     protected function notificationMessage(): string
     {
+        if ($this->tipe === 'new' && !empty($this->tiket->judul_kendala)) {
+            return Str::limit(trim((string) $this->tiket->judul_kendala), 100, '...');
+        }
+
         return $this->pesan;
     }
 

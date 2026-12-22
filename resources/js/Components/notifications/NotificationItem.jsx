@@ -51,8 +51,8 @@ export default function NotificationItem({
             } ${
                 meta.isUnread
                     ? compact
-                        ? 'bg-brand-50/45 dark:bg-brand-500/10 hover:bg-brand-50/80 dark:hover:bg-brand-500/15'
-                        : 'bg-brand-50/35 dark:bg-surface-800 border-brand-200/80 dark:border-brand-500/30 hover:bg-brand-50/60 dark:hover:bg-surface-700/60'
+                        ? 'bg-brand-100/60 dark:bg-brand-500/30 hover:bg-brand-100/80 dark:hover:bg-brand-500/40'
+                        : 'bg-brand-100/50 dark:bg-brand-500/25 border-brand-200 dark:border-brand-500/40 hover:bg-brand-100/75 dark:hover:bg-brand-500/35'
                     : compact
                         ? 'hover:bg-surface-50 dark:hover:bg-surface-700/50'
                         : 'bg-white dark:bg-surface-800 border-surface-200 dark:border-surface-700 hover:bg-surface-50 dark:hover:bg-surface-700/40'
@@ -93,17 +93,9 @@ export default function NotificationItem({
                 )}
 
                 <div className="flex flex-wrap items-center justify-between gap-2 mt-2.5">
-                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-400 dark:text-slate-400">
-                        <span className={`px-2 py-0.5 rounded-md font-medium ${meta.badgeClass}`}>
-                            {meta.label}
-                        </span>
-                        {meta.typeLabel && (
-                            <span className={`px-2 py-0.5 rounded-md font-medium ${meta.typeBadgeClass}`}>
-                                {meta.typeLabel}
-                            </span>
-                        )}
-                        <span title={meta.createdAt || meta.createdAtHuman}>{meta.createdAtHuman}</span>
-                    </div>
+                    <span className="text-[11px] text-slate-400 dark:text-slate-400" title={meta.createdAt || meta.createdAtHuman}>
+                        {meta.createdAtHuman}
+                    </span>
 
                     <div className="flex items-center gap-2">
                         {meta.isUnread && (

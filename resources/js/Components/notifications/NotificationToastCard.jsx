@@ -70,44 +70,36 @@ export default function NotificationToastCard({ toast, onRemove }) {
             }`}
         >
             <div className="p-4 space-y-2.5">
-                {/* Header: Kategori + Tipe + Waktu + Tutup */}
-                <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                        <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold ${meta.badgeClass}`}>
-                            <i className={`${meta.icon} text-sm`}></i>
-                            {meta.label}
-                        </span>
-                        {meta.typeLabel && (
-                            <span className={`px-2 py-0.5 rounded-md text-[11px] font-semibold ${meta.typeBadgeClass}`}>
-                                {meta.typeLabel}
+                {/* Header: Judul + Waktu + Tutup */}
+                <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-start gap-2.5 min-w-0">
+                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${meta.badgeClass}`}>
+                            <i className={`${meta.icon} text-lg`}></i>
+                        </div>
+                        <div className="min-w-0">
+                            <h4 className="text-sm font-bold text-slate-900 dark:text-white leading-snug">
+                                {meta.title}
+                            </h4>
+                            <span className="text-[11px] text-slate-400 dark:text-slate-400">
+                                {meta.createdAtHuman}
                             </span>
-                        )}
+                        </div>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-[11px] text-slate-400 dark:text-slate-400">
-                            {meta.createdAtHuman}
-                        </span>
-                        <button
-                            type="button"
-                            aria-label="Tutup notifikasi"
-                            onClick={handleClose}
-                            className="p-1 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-surface-100 dark:hover:bg-surface-700 transition-colors"
-                        >
-                            <i className="ph ph-x text-sm"></i>
-                        </button>
-                    </div>
+                    <button
+                        type="button"
+                        aria-label="Tutup notifikasi"
+                        onClick={handleClose}
+                        className="p-1 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-surface-100 dark:hover:bg-surface-700 transition-colors shrink-0"
+                    >
+                        <i className="ph ph-x text-sm"></i>
+                    </button>
                 </div>
 
-                {/* Judul & Pesan */}
-                <div>
-                    <h4 className="text-sm font-bold text-slate-900 dark:text-white leading-snug">
-                        {meta.title}
-                    </h4>
-                    <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed line-clamp-2">
-                        {meta.message}
-                    </p>
-                </div>
+                {/* Pesan / Judul Tiket */}
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-2">
+                    {meta.message}
+                </p>
 
                 {/* Ringkasan Detail Terstruktur */}
                 {metaPairs.length > 0 && (

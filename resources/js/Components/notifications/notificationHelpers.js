@@ -41,7 +41,37 @@ const TYPE_META = {
     completed: { label: 'Selesai', className: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' },
 };
 
-const HIDDEN_COMPACT_KEYS = new Set(['No. Tiket', 'Judul Kendala', 'Judul Task', 'Agenda Meeting']);
+const HIDDEN_COMPACT_KEYS = new Set(['No. Tiket', 'Judul Kendala', 'Judul Task', 'Agenda Meeting', 'Status']);
+
+function truncateText(text, maxLength = 100) {
+    const clean = String(text || '').trim();
+    if (clean.length <= maxLength) {
+        return clean;
+    }
+    return `${clean.slice(0, maxLength - 3).trimEnd()}...`;
+}
+
+function formatNotificationTitle(category, data, fallbackLabel) {
+    const rawTitle = data.title || data.judul || fallbackLabel;
+    if (category === 'aqr_tiket' && data.type === 'new' && data.no_tiket) {
+        return `Tiket Baru : ${data.no_tiket}`;
+    }
+    if (typeof rawTitle === 'string' && rawTitle.startsWith('Tiket AQR Baru:')) {
+        return rawTitle.replace(/^Tiket AQR Baru:\s*/, 'Tiket Baru : ');
+    }
+    return rawTitle;
+}
+
+function formatNotificationMessage(category, data) {
+    const rawMessage = data.message || data.pesan || 'Ada pembaruan baru.';
+    if (category === 'aqr_tiket') {
+        const ticketTitle = data.judul || data.meta?.['Judul Kendala'];
+        if (ticketTitle && (data.type === 'new' || /^Tiket (bantuan )?baru/i.test(rawMessage))) {
+            return truncateText(ticketTitle, 100);
+        }
+    }
+    return rawMessage;
+}
 
 export function extractMetaPairs(data = {}, compact = false, limit = 4) {
     const rawMeta = data?.meta;
@@ -51,9 +81,8 @@ export function extractMetaPairs(data = {}, compact = false, limit = 4) {
 
     const entries = Object.entries(rawMeta).filter(([, value]) => value !== null && value !== undefined && String(value).trim() !== '');
     const filtered = compact ? entries.filter(([key]) => !HIDDEN_COMPACT_KEYS.has(key)) : entries;
-    const source = filtered.length > 0 ? filtered : entries;
 
-    return source.slice(0, limit).map(([key, value]) => ({
+    return filtered.slice(0, limit).map(([key, value]) => ({
         key,
         value: String(value),
     }));
@@ -78,8 +107,8 @@ export function resolveNotificationMeta(notification) {
         accentBorder: meta.accentBorder,
         typeLabel: typeInfo?.label || null,
         typeBadgeClass: typeInfo?.className || '',
-        title: data.title || data.judul || meta.label,
-        message: data.message || data.pesan || 'Ada pembaruan baru.',
+        title: formatNotificationTitle(category, data, meta.label),
+        message: formatNotificationMessage(category, data),
         url: data.url || '/notifications',
         actionLabel: data.action_label || 'Lihat Detail',
         metaPairs: extractMetaPairs(data, true, 4),
