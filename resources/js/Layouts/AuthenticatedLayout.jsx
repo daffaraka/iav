@@ -4,6 +4,7 @@ import Sidebar from '../Components/Sidebar';
 import Topbar from '../Components/Topbar';
 import ToastContainer from '../Components/Toast';
 import { useToast } from '../Contexts/ToastContext';
+import { NotificationProvider } from '../Contexts/NotificationContext';
 
 const SIDEBAR_COLLAPSED_STORAGE_KEY = 'iav_sidebar_collapsed';
 
@@ -117,25 +118,27 @@ export default function AuthenticatedLayout({ children }) {
     const mainMargin = isMobile ? 'ml-0' : (isSidebarOpen ? 'ml-64' : 'ml-20');
 
     return (
-        <div className="flex h-screen overflow-hidden bg-surface-50 dark:bg-surface-950 text-slate-800 dark:text-slate-200 font-sans antialiased selection:bg-brand-100 selection:text-brand-900 transition-colors duration-300">
-            <Sidebar 
-                isSidebarOpen={isSidebarOpen} 
-                isMobile={isMobile} 
-                setIsSidebarOpen={handleSetSidebarOpen} 
-            />
-
-            <div className={`flex-1 flex flex-col h-screen overflow-hidden transition-all duration-300 ${mainMargin}`}>
-                <Topbar 
+        <NotificationProvider>
+            <div className="flex h-screen overflow-hidden bg-surface-50 dark:bg-surface-950 text-slate-800 dark:text-slate-200 font-sans antialiased selection:bg-brand-100 selection:text-brand-900 transition-colors duration-300">
+                <Sidebar 
                     isSidebarOpen={isSidebarOpen} 
+                    isMobile={isMobile} 
                     setIsSidebarOpen={handleSetSidebarOpen} 
                 />
 
-                <main className="flex-1 overflow-x-hidden overflow-y-auto p-4 lg:p-8 space-y-6">
-                    {children}
-                </main>
+                <div className={`flex-1 flex flex-col h-screen overflow-hidden transition-all duration-300 ${mainMargin}`}>
+                    <Topbar 
+                        isSidebarOpen={isSidebarOpen} 
+                        setIsSidebarOpen={handleSetSidebarOpen} 
+                    />
+
+                    <main className="flex-1 overflow-x-hidden overflow-y-auto p-4 lg:p-8 space-y-6">
+                        {children}
+                    </main>
+                </div>
+                
+                <ToastContainer />
             </div>
-            
-            <ToastContainer />
-        </div>
+        </NotificationProvider>
     );
 }

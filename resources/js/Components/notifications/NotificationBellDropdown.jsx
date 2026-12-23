@@ -1,36 +1,60 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, router, usePage } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import clsx from 'clsx';
 import NotificationItem from './NotificationItem';
+import { useNotifications } from '../../Contexts/NotificationContext';
 import { isDevEnvironment } from '../../utils/env';
 
 export default function NotificationBellDropdown() {
     const { props } = usePage();
-    const { notifications } = props;
     const isDev = isDevEnvironment(props);
-    const unreadCount = notifications?.unread_count ?? 0;
-    const recentItems = notifications?.recent ?? [];
+    const notifContext = useNotifications();
+    const unreadCount = notifContext?.unreadCount ?? props.notifications?.unread_count ?? 0;
+    const recentItems = notifContext?.recentItems ?? props.notifications?.recent ?? [];
 
     const [isOpen, setIsOpen] = useState(false);
     const [activeFilter, setActiveFilter] = useState('all');
+    const [sessionUnreadIds, setSessionUnreadIds] = useState(() => new Set());
     const dropdownRef = useRef(null);
+
+    const closeDropdown = () => {
+        setIsOpen(false);
+        setSessionUnreadIds(new Set());
+        setActiveFilter('all');
+    };
+
+    const handleToggleDropdown = () => {
+        if (isOpen) {
+            closeDropdown();
+            return;
+        }
+
+        const currentlyUnreadIds = new Set(
+            recentItems.filter((item) => !item.read_at).map((item) => item.id)
+        );
+        setSessionUnreadIds(currentlyUnreadIds);
+        setIsOpen(true);
+
+        if (unreadCount > 0 && notifContext?.markAllAsRead) {
+            notifContext.markAllAsRead();
+        }
+    };
 
     useEffect(() => {
         function handleClickOutside(event) {
             if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-                setIsOpen(false);
+                closeDropdown();
             }
         }
         document.addEventListener('mousedown', handleClickOutside);
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
-    const handleMarkAllRead = () => {
-        router.post('/notifications/read-all', {}, { preserveScroll: true });
-    };
+    const isItemHighlighted = (item) => !item.read_at || sessionUnreadIds.has(item.id);
+    const highlightedCount = sessionUnreadIds.size > 0 ? sessionUnreadIds.size : unreadCount;
 
     const filteredItems = activeFilter === 'unread'
-        ? recentItems.filter((item) => !item.read_at)
+        ? recentItems.filter((item) => isItemHighlighted(item))
         : recentItems;
 
     const badgeText = unreadCount > 99 ? '99+' : unreadCount;
@@ -40,7 +64,7 @@ export default function NotificationBellDropdown() {
             <button
                 type="button"
                 aria-label="Buka Notifikasi"
-                onClick={() => setIsOpen((prev) => !prev)}
+                onClick={handleToggleDropdown}
                 className={clsx(
                     'relative p-2.5 text-slate-500 hover:text-brand-600 dark:text-slate-400 dark:hover:text-brand-400 transition-colors rounded-xl border min-h-[42px] min-w-[42px] flex items-center justify-center',
                     isDev
@@ -62,23 +86,14 @@ export default function NotificationBellDropdown() {
                         <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
                                 <h3 className="text-sm font-bold text-slate-800 dark:text-white">Notifikasi</h3>
-                                {unreadCount > 0 ? (
+                                {highlightedCount > 0 ? (
                                     <span className="px-2 py-0.5 rounded-md bg-brand-100 text-brand-700 dark:bg-brand-500/20 dark:text-brand-300 text-xs font-semibold">
-                                        {unreadCount} belum dibaca
+                                        {highlightedCount} baru
                                     </span>
                                 ) : (
                                     <span className="text-xs text-slate-400 dark:text-slate-400">Semua terbaca</span>
                                 )}
                             </div>
-                            {unreadCount > 0 && (
-                                <button
-                                    type="button"
-                                    onClick={handleMarkAllRead}
-                                    className="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline py-1"
-                                >
-                                    Tandai semua dibaca
-                                </button>
-                            )}
                         </div>
 
                         <div className="flex items-center gap-1.5">
@@ -102,7 +117,7 @@ export default function NotificationBellDropdown() {
                                         : 'bg-surface-100 dark:bg-surface-700 text-slate-600 dark:text-slate-300 hover:bg-surface-200 dark:hover:bg-surface-600'
                                 }`}
                             >
-                                Belum Dibaca ({unreadCount})
+                                Baru ({highlightedCount})
                             </button>
                         </div>
                     </div>
@@ -114,7 +129,8 @@ export default function NotificationBellDropdown() {
                                     key={item.id}
                                     notification={item}
                                     compact
-                                    onAfterNavigate={() => setIsOpen(false)}
+                                    isUnreadOverride={sessionUnreadIds.has(item.id) ? true : undefined}
+                                    onAfterNavigate={closeDropdown}
                                 />
                             ))
                         ) : (
@@ -122,7 +138,7 @@ export default function NotificationBellDropdown() {
                                 <i className="ph-duotone ph-bell-slash text-3xl text-slate-300 dark:text-slate-600 mb-2"></i>
                                 <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
                                     {activeFilter === 'unread'
-                                        ? 'Tidak ada notifikasi yang belum dibaca.'
+                                        ? 'Tidak ada notifikasi baru.'
                                         : 'Belum ada notifikasi.'}
                                 </p>
                             </div>
@@ -132,14 +148,14 @@ export default function NotificationBellDropdown() {
                     <div className="px-4 py-2.5 bg-surface-50 dark:bg-surface-900/60 border-t border-surface-100 dark:border-surface-700 flex items-center justify-between gap-3">
                         <Link
                             href="/notifications"
-                            onClick={() => setIsOpen(false)}
+                            onClick={closeDropdown}
                             className="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline py-1"
                         >
                             Lihat Semua Notifikasi
                         </Link>
                         <Link
                             href="/notifications?tab=preferences"
-                            onClick={() => setIsOpen(false)}
+                            onClick={closeDropdown}
                             className="text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 py-1"
                         >
                             Pengaturan Kanal

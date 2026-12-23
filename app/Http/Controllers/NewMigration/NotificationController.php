@@ -4,6 +4,7 @@ namespace App\Http\Controllers\NewMigration;
 
 use App\Http\Controllers\Controller;
 use App\Models\NewMigration\NotificationPreference;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
@@ -50,12 +51,21 @@ class NotificationController extends Controller
         ]);
     }
 
-    public function markAsRead(Request $request, string $id): RedirectResponse
+    public function markAsRead(Request $request, string $id): RedirectResponse|JsonResponse
     {
-        $notification = Auth::user()->notifications()->where('id', $id)->firstOrFail();
+        $user = Auth::user();
+        $notification = $user->notifications()->where('id', $id)->firstOrFail();
 
         if ($notification->read_at === null) {
             $notification->markAsRead();
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'unread_count' => $user->unreadNotifications()->count(),
+                'read_at' => $notification->read_at?->toIso8601String(),
+            ]);
         }
 
         $redirectPath = $this->resolveSafeRedirectPath($request->input('redirect_to'));
@@ -67,24 +77,48 @@ class NotificationController extends Controller
         return back();
     }
 
-    public function markAllAsRead(): RedirectResponse
+    public function markAllAsRead(Request $request): RedirectResponse|JsonResponse
     {
-        Auth::user()->unreadNotifications()->update(['read_at' => now()]);
+        $user = Auth::user();
+        $user->unreadNotifications()->update(['read_at' => now()]);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'unread_count' => 0,
+            ]);
+        }
 
         return back()->with('success', 'Semua notifikasi telah ditandai sebagai dibaca.');
     }
 
-    public function destroy(string $id): RedirectResponse
+    public function destroy(Request $request, string $id): RedirectResponse|JsonResponse
     {
-        $notification = Auth::user()->notifications()->where('id', $id)->firstOrFail();
+        $user = Auth::user();
+        $notification = $user->notifications()->where('id', $id)->firstOrFail();
         $notification->delete();
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'unread_count' => $user->unreadNotifications()->count(),
+            ]);
+        }
 
         return back()->with('success', 'Notifikasi berhasil dihapus.');
     }
 
-    public function destroyRead(): RedirectResponse
+    public function destroyRead(Request $request): RedirectResponse|JsonResponse
     {
-        Auth::user()->notifications()->whereNotNull('read_at')->delete();
+        $user = Auth::user();
+        $user->notifications()->whereNotNull('read_at')->delete();
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'unread_count' => $user->unreadNotifications()->count(),
+            ]);
+        }
 
         return back()->with('success', 'Semua notifikasi yang sudah dibaca telah dibersihkan.');
     }

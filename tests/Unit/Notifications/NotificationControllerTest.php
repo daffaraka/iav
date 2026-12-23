@@ -150,3 +150,33 @@ test('user can update notification preferences with bigint id table', function (
         ->and($aqrPref->channel_database)->toBeTrue()
         ->and($aqrPref->channel_mail)->toBeFalse();
 });
+
+test('notification read and delete endpoints return json without redirect when requested as json', function () {
+    $user = makeNotifControllerUser();
+    $firstId = createDatabaseNotificationFor($user);
+    $secondId = createDatabaseNotificationFor($user);
+
+    $this->actingAs($user)
+        ->postJson("/notifications/{$firstId}/read")
+        ->assertOk()
+        ->assertJson([
+            'ok' => true,
+            'unread_count' => 1,
+        ]);
+
+    $this->actingAs($user)
+        ->postJson('/notifications/read-all')
+        ->assertOk()
+        ->assertJson([
+            'ok' => true,
+            'unread_count' => 0,
+        ]);
+
+    $this->actingAs($user)
+        ->deleteJson("/notifications/{$secondId}")
+        ->assertOk()
+        ->assertJson([
+            'ok' => true,
+            'unread_count' => 0,
+        ]);
+});

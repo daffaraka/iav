@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { router } from '@inertiajs/react';
 import { resolveNotificationMeta } from './notificationHelpers';
+import { useNotifications } from '../../Contexts/NotificationContext';
 
 export default function NotificationToastCard({ toast, onRemove }) {
+    const notifContext = useNotifications();
     const notification = toast.notification || {};
     const meta = resolveNotificationMeta(notification);
     const metaPairs = meta.metaPairs.slice(0, 4);
@@ -37,12 +39,11 @@ export default function NotificationToastCard({ toast, onRemove }) {
 
     const handleOpenDetail = () => {
         if (notification?.id && meta.isUnread) {
-            router.post(
-                `/notifications/${notification.id}/read`,
-                { redirect_to: meta.url },
-                { preserveScroll: true, onFinish: () => onRemove(toast.id) }
-            );
-            return;
+            if (notifContext?.markAsRead) {
+                notifContext.markAsRead(notification.id);
+            } else {
+                window.axios.post(`/notifications/${notification.id}/read`);
+            }
         }
 
         onRemove(toast.id);
@@ -50,15 +51,15 @@ export default function NotificationToastCard({ toast, onRemove }) {
     };
 
     const handleMarkRead = () => {
-        if (!notification?.id) {
-            handleClose();
-            return;
+        if (notification?.id) {
+            if (notifContext?.markAsRead) {
+                notifContext.markAsRead(notification.id);
+            } else {
+                window.axios.post(`/notifications/${notification.id}/read`);
+            }
         }
 
-        router.post(`/notifications/${notification.id}/read`, {}, {
-            preserveScroll: true,
-            onFinish: () => handleClose(),
-        });
+        handleClose();
     };
 
     return (
