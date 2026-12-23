@@ -354,7 +354,7 @@ class AqrSchemeMatrixTest extends TestCase
         $this->createTicket(['option_id' => $option->id, 'lokasi_sekolah' => 'TestKepsekTotal', 'jenjang' => 'SD', 'status' => 'Proses']);
         $this->createTicket(['option_id' => $option->id, 'lokasi_sekolah' => 'TestKepsekTotal', 'jenjang' => 'SD', 'status' => 'Selesai']);
 
-        // Mencatat perilaku aktual AQRController.php baris 83: total = proses + closed (New tidak dihitung)
+        // AQRController sekarang menghitung total = new + proses + closed secara konsisten untuk semua role
         $this->actingAs($kepsek)
             ->get('/dashboard/aqr')
             ->assertOk()
@@ -363,8 +363,97 @@ class AqrSchemeMatrixTest extends TestCase
                 ->where('stats.new', 1)
                 ->where('stats.proses', 1)
                 ->where('stats.closed', 1)
-                ->where('stats.total', 2)
+                ->where('stats.total', 3)
             );
+    }
+
+    public function test_bps_ktu_ga_head_sees_all_tickets_across_units_and_categories(): void
+    {
+        $ktuRole = Role::firstOrCreate(['name' => 'kepala-tata-usaha', 'guard_name' => 'web']);
+        $ktuBps = $this->createEmployee('BPS', 'BPS', 'Kepala Departemen Procurement & General Affair', $ktuRole);
+
+        $optTu = $this->createOption('Uji GA TU', 'Kepala TU');
+        $optKepsek = $this->createOption('Uji GA Kepsek', 'Kepala Sekolah');
+        $optPsi = $this->createOption('Uji GA Psi', 'Psikolog');
+
+        $beforeTotal = Tiket::count();
+
+        $t1 = $this->createTicket(['option_id' => $optTu->id, 'lokasi_sekolah' => 'Cinere', 'jenjang' => 'SMP', 'status' => 'New']);
+        $t2 = $this->createTicket(['option_id' => $optKepsek->id, 'lokasi_sekolah' => 'Jagakarsa', 'jenjang' => 'SD', 'status' => 'New']);
+        $t3 = $this->createTicket(['option_id' => $optPsi->id, 'lokasi_sekolah' => 'Pamulang', 'jenjang' => 'KB-TK', 'status' => 'New']);
+
+        $this->actingAs($ktuBps)
+            ->get('/dashboard/aqr')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('AQR/dashboard-aqr')
+                ->where('stats.total', $beforeTotal + 3)
+            );
+
+        $this->actingAs($ktuBps)
+            ->get('/dashboard/aqr/tiket')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('AQR/tiket-index')
+                ->where('tikets', function ($tikets) use ($t1, $t2, $t3) {
+                    $ids = collect($tikets)->pluck('id');
+                    return $ids->contains($t1->id) && $ids->contains($t2->id) && $ids->contains($t3->id);
+                })
+            );
+    }
+
+    public function test_kepala_sekolah_isolated_by_jenjang_and_kb_tk_grouped(): void
+    {
+        $kepsekRole = Role::firstOrCreate(['name' => 'kepala-sekolah', 'guard_name' => 'web']);
+        $kepsekSd = $this->createEmployee('TestIsoJenjang', 'SD', 'Kepala Sekolah', $kepsekRole);
+        $kepsekTk = $this->createEmployee('TestIsoJenjang', 'TK', 'Kepala Sekolah', $kepsekRole);
+
+        $opt = $this->createOption('Uji Iso Kepsek', 'Kepala Sekolah');
+
+        $tKbTk = $this->createTicket(['option_id' => $opt->id, 'lokasi_sekolah' => 'TestIsoJenjang', 'jenjang' => 'KB-TK', 'status' => 'New']);
+        $tSd = $this->createTicket(['option_id' => $opt->id, 'lokasi_sekolah' => 'TestIsoJenjang', 'jenjang' => 'SD', 'status' => 'New']);
+        $tSmp = $this->createTicket(['option_id' => $opt->id, 'lokasi_sekolah' => 'TestIsoJenjang', 'jenjang' => 'SMP', 'status' => 'New']);
+
+        // SD hanya melihat SD (tidak bypass ke KB-TK / SMP)
+        $this->actingAs($kepsekSd)
+            ->get('/dashboard/aqr/tiket')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('AQR/tiket-index')
+                ->where('tikets', function ($tikets) use ($tSd, $tKbTk, $tSmp) {
+                    $ids = collect($tikets)->pluck('id');
+                    return $ids->contains($tSd->id) && !$ids->contains($tKbTk->id) && !$ids->contains($tSmp->id);
+                })
+            );
+
+        // TK melihat KB-TK (tidak bypass ke SD / SMP)
+        $this->actingAs($kepsekTk)
+            ->get('/dashboard/aqr/tiket')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('AQR/tiket-index')
+                ->where('tikets', function ($tikets) use ($tSd, $tKbTk, $tSmp) {
+                    $ids = collect($tikets)->pluck('id');
+                    return $ids->contains($tKbTk->id) && !$ids->contains($tSd->id) && !$ids->contains($tSmp->id);
+                })
+            );
+    }
+
+    public function test_select_pic_does_not_bypass_to_bps_for_school_unit_users(): void
+    {
+        $ktuRole = Role::firstOrCreate(['name' => 'kepala-tata-usaha', 'guard_name' => 'web']);
+        $ktuUnit = $this->createEmployee('TestSelectUnit', 'SMP', 'Kepala TU', $ktuRole);
+
+        $unitPic = $this->createEmployee('TestSelectUnit', 'SMP', 'Staf Sarpra', $ktuRole, ['departemen' => 'Sarpra']);
+        $bpsPic = $this->createEmployee('BPS', 'BPS', 'Staf Sarpra', $ktuRole, ['departemen' => 'Sarpra']);
+
+        $response = $this->actingAs($ktuUnit)
+            ->postJson('/helpdesk/get-pic-by-dept', ['departemen' => 'Staf Sarpra'])
+            ->assertOk();
+
+        $ids = collect($response->json())->pluck('id');
+        $this->assertTrue($ids->contains($unitPic->id));
+        $this->assertFalse($ids->contains($bpsPic->id));
     }
 
     public function test_pic03_direct_pic_is_included_without_duplicates(): void

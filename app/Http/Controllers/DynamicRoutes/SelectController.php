@@ -83,14 +83,8 @@ class SelectController extends Controller
             return self::ALL_UNITS;
         }
 
-        $units = $user->unit ? [$user->unit] : [];
-
-        // Unit BPS (mis. Psikolog lintas unit seperti Prapti & tim support pusat) dapat dipilih dari semua unit
-        if (in_array($departemen, self::CROSS_UNIT_BPS_DEPARTMENTS, true)) {
-            $units[] = 'BPS';
-        }
-
-        return array_values(array_unique($units));
+        // User unit sekolah hanya boleh memilih PIC dalam unitnya sendiri (hindari bypass hingga BPS)
+        return $user->unit ? [$user->unit] : [];
     }
 
     /**
