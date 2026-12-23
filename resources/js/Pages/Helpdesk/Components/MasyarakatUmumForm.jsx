@@ -1,7 +1,15 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useForm } from '@inertiajs/react';
+import {
+    IDENTITY_STORAGE_KEYS,
+    loadSavedIdentity,
+    saveIdentity,
+    clearIdentity,
+} from '../utils/helpdeskIdentityStorage';
 
 export default function MasyarakatUmumForm() {
+    const [isAutoFilled, setIsAutoFilled] = useState(false);
+
     const { data, setData, post, processing, errors } = useForm({
         pengirim: 'Masyarakat Umum',
         nama: '',
@@ -12,13 +20,56 @@ export default function MasyarakatUmumForm() {
         choosefile: null,
     });
 
+    useEffect(() => {
+        const saved = loadSavedIdentity(IDENTITY_STORAGE_KEYS.MASYARAKAT_UMUM);
+        if (!saved?.nama && !saved?.email && !saved?.no_hp) return;
+
+        setData((prev) => ({
+            ...prev,
+            nama: saved.nama || '',
+            email: saved.email || '',
+            no_hp: saved.no_hp || '',
+        }));
+        setIsAutoFilled(true);
+    }, []);
+
+    const handleResetIdentity = () => {
+        clearIdentity(IDENTITY_STORAGE_KEYS.MASYARAKAT_UMUM);
+        setIsAutoFilled(false);
+        setData((prev) => ({
+            ...prev,
+            nama: '',
+            email: '',
+            no_hp: '',
+        }));
+    };
+
     const handleSubmit = (e) => {
         e.preventDefault();
+        saveIdentity(IDENTITY_STORAGE_KEYS.MASYARAKAT_UMUM, {
+            nama: data.nama,
+            email: data.email,
+            no_hp: data.no_hp,
+        });
         post('/helpdesk/store-tiket', { forceFormData: true });
     };
 
     return (
         <form onSubmit={handleSubmit} className="space-y-5">
+            {isAutoFilled && (
+                <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg bg-blue-50/80 dark:bg-blue-900/20 border border-blue-200/70 dark:border-blue-800/60 text-xs">
+                    <span className="text-blue-700 dark:text-cyan-300 font-medium">
+                        Identitas terisi otomatis dari perangkat ini.
+                    </span>
+                    <button
+                        type="button"
+                        onClick={handleResetIdentity}
+                        className="font-semibold text-blue-700 dark:text-cyan-300 hover:underline"
+                    >
+                        Hapus data tersimpan
+                    </button>
+                </div>
+            )}
             <div>
                 <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                     Nama Lengkap
@@ -50,7 +101,7 @@ export default function MasyarakatUmumForm() {
                 <div>
                     <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Nomor HP / WhatsApp</label>
                     <input
-                        type="tel"
+                        type="number"
                         value={data.no_hp}
                         onChange={(e) => setData('no_hp', e.target.value)}
                         placeholder="08xxxxxxxxxx"

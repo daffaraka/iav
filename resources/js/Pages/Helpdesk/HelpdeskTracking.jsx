@@ -1,12 +1,19 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Link, useForm } from '@inertiajs/react';
 import HelpdeskLayout from './Components/HelpdeskLayout';
+import { loadLastKnownEmail } from './utils/helpdeskIdentityStorage';
 
 export default function HelpdeskTracking() {
     const { data, setData, post, processing, errors } = useForm({
         no_tiket: '',
         email: '',
     });
+
+    useEffect(() => {
+        const savedEmail = loadLastKnownEmail();
+        if (!savedEmail) return;
+        setData((prev) => (prev.email ? prev : { ...prev, email: savedEmail }));
+    }, []);
 
     const handleSubmit = (e) => {
         e.preventDefault();

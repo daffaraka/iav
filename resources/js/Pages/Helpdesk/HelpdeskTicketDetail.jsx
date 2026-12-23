@@ -60,30 +60,26 @@ export default function HelpdeskTicketDetail({ tiket, successTiket = false }) {
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 py-6 text-sm border-b border-slate-200 dark:border-slate-700">
                             <div>
-                                <p className="text-xs text-slate-500 dark:text-slate-400">Pelapor</p>
-                                <p className="font-semibold text-slate-900 dark:text-white mt-0.5">{tiket.nama || '-'}</p>
+                                <p className="text-xs font-bold text-slate-700 dark:text-slate-300">Pelapor</p>
+                                <p className="font-normal text-slate-900 dark:text-white mt-0.5">{tiket.nama || '-'}</p>
                             </div>
                             <div>
-                                <p className="text-xs text-slate-500 dark:text-slate-400">Lokasi</p>
-                                <p className="font-semibold text-slate-900 dark:text-white mt-0.5">{tiket.lokasi_kendala || '-'}</p>
+                                <p className="text-xs font-bold text-slate-700 dark:text-slate-300">Lokasi</p>
+                                <p className="font-normal text-slate-900 dark:text-white mt-0.5">{tiket.lokasi_kendala || '-'}</p>
                             </div>
                             <div>
-                                <p className="text-xs text-slate-500 dark:text-slate-400">PIC Penanggung Jawab</p>
-                                <p className="font-semibold text-slate-900 dark:text-white mt-0.5">{tiket.pic_name}</p>
+                                <p className="text-xs font-bold text-slate-700 dark:text-slate-300">Kategori</p>
+                                <p className="font-normal text-slate-900 dark:text-white mt-0.5">{tiket.kategori || '-'}</p>
                             </div>
                             <div>
-                                <p className="text-xs text-slate-500 dark:text-slate-400">Kategori</p>
-                                <p className="font-semibold text-slate-900 dark:text-white mt-0.5">{tiket.kategori || '-'}</p>
-                            </div>
-                            <div>
-                                <p className="text-xs text-slate-500 dark:text-slate-400">Tanggal Dibuat</p>
-                                <p className="font-semibold text-slate-900 dark:text-white mt-0.5">
+                                <p className="text-xs font-bold text-slate-700 dark:text-slate-300">Tanggal Dibuat</p>
+                                <p className="font-normal text-slate-900 dark:text-white mt-0.5">
                                     {tiket.created_at ? new Date(tiket.created_at).toLocaleString('id-ID') : '-'}
                                 </p>
                             </div>
                             <div>
-                                <p className="text-xs text-slate-500 dark:text-slate-400">Kontak</p>
-                                <p className="font-semibold text-slate-900 dark:text-white mt-0.5">
+                                <p className="text-xs font-bold text-slate-700 dark:text-slate-300">Kontak terdaftar</p>
+                                <p className="font-normal text-slate-900 dark:text-white mt-0.5">
                                     {[tiket.email, tiket.no_hp].filter(Boolean).join(' • ') || '-'}
                                 </p>
                             </div>

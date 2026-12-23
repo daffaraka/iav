@@ -1,6 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useForm } from '@inertiajs/react';
 import axios from 'axios';
+import {
+    IDENTITY_STORAGE_KEYS,
+    loadSavedIdentity,
+    saveIdentity,
+    clearIdentity,
+} from '../utils/helpdeskIdentityStorage';
 
 const LOKASI_UNITS = ['Cinere', 'Jagakarsa', 'Pamulang', 'BPS'];
 
@@ -9,6 +15,7 @@ export default function KaryawanForm({ departements = [] }) {
     const [verifiedEmployee, setVerifiedEmployee] = useState(null);
     const [checking, setChecking] = useState(false);
     const [kodeError, setKodeError] = useState('');
+    const [isAutoFilled, setIsAutoFilled] = useState(false);
 
     const { data, setData, post, processing, errors } = useForm({
         pengirim: 'Karyawan',
@@ -22,6 +29,27 @@ export default function KaryawanForm({ departements = [] }) {
         detail_kendala: '',
         choosefile: null,
     });
+
+    useEffect(() => {
+        const saved = loadSavedIdentity(IDENTITY_STORAGE_KEYS.KARYAWAN);
+        if (!saved?.kode_karyawan) return;
+
+        setKodeInput(saved.kode_karyawan);
+        setVerifiedEmployee({
+            kode_karyawan: saved.kode_karyawan,
+            name: saved.name || '',
+            jabatan: saved.jabatan || '',
+            unit: saved.unit || '',
+        });
+        setData((prev) => ({
+            ...prev,
+            kode_karyawan: saved.kode_karyawan,
+            email: saved.email || '',
+            no_hp: saved.no_hp || '',
+            lokasi_kendala: saved.lokasi_kendala || '',
+        }));
+        setIsAutoFilled(true);
+    }, []);
 
     const handleVerifyKode = async (e) => {
         e.preventDefault();
@@ -37,14 +65,29 @@ export default function KaryawanForm({ departements = [] }) {
             });
             if (res.data?.success) {
                 const emp = res.data.data;
+                const lokasi = LOKASI_UNITS.includes(emp.unit) ? emp.unit : '';
+                const kode = emp.kode_karyawan || kodeInput.trim();
                 setVerifiedEmployee(emp);
-                setData((prev) => ({
-                    ...prev,
-                    kode_karyawan: emp.kode_karyawan || kodeInput.trim(),
-                    email: emp.email || '',
-                    no_hp: emp.no_hp || '',
-                    lokasi_kendala: LOKASI_UNITS.includes(emp.unit) ? emp.unit : '',
-                }));
+                setIsAutoFilled(false);
+                setData((prev) => {
+                    const next = {
+                        ...prev,
+                        kode_karyawan: kode,
+                        email: emp.email || '',
+                        no_hp: emp.no_hp || '',
+                        lokasi_kendala: lokasi,
+                    };
+                    saveIdentity(IDENTITY_STORAGE_KEYS.KARYAWAN, {
+                        kode_karyawan: next.kode_karyawan,
+                        name: emp.name || '',
+                        jabatan: emp.jabatan || '',
+                        unit: emp.unit || '',
+                        email: next.email,
+                        no_hp: next.no_hp,
+                        lokasi_kendala: next.lokasi_kendala,
+                    });
+                    return next;
+                });
             } else {
                 setKodeError(res.data?.message || 'Kode karyawan tidak ditemukan.');
             }
@@ -55,8 +98,32 @@ export default function KaryawanForm({ departements = [] }) {
         }
     };
 
+    const handleResetIdentity = () => {
+        clearIdentity(IDENTITY_STORAGE_KEYS.KARYAWAN);
+        setVerifiedEmployee(null);
+        setIsAutoFilled(false);
+        setKodeInput('');
+        setKodeError('');
+        setData((prev) => ({
+            ...prev,
+            kode_karyawan: '',
+            email: '',
+            no_hp: '',
+            lokasi_kendala: '',
+        }));
+    };
+
     const handleSubmit = (e) => {
         e.preventDefault();
+        saveIdentity(IDENTITY_STORAGE_KEYS.KARYAWAN, {
+            kode_karyawan: data.kode_karyawan,
+            name: verifiedEmployee?.name || '',
+            jabatan: verifiedEmployee?.jabatan || '',
+            unit: verifiedEmployee?.unit || '',
+            email: data.email,
+            no_hp: data.no_hp,
+            lokasi_kendala: data.lokasi_kendala,
+        });
         post('/helpdesk/store-tiket', { forceFormData: true });
     };
 
@@ -102,10 +169,15 @@ export default function KaryawanForm({ departements = [] }) {
                         {verifiedEmployee.jabatan ? ` • ${verifiedEmployee.jabatan}` : ''}
                         {verifiedEmployee.unit ? ` • ${verifiedEmployee.unit}` : ''}
                     </p>
+                    {isAutoFilled && (
+                        <p className="mt-1 text-[11px] font-medium text-blue-700/80 dark:text-cyan-300/80">
+                            Identitas terisi otomatis dari perangkat ini.
+                        </p>
+                    )}
                 </div>
                 <button
                     type="button"
-                    onClick={() => setVerifiedEmployee(null)}
+                    onClick={handleResetIdentity}
                     className="text-xs font-bold text-blue-600 dark:text-cyan-400 hover:underline"
                 >
                     Ganti Pegawai
@@ -132,7 +204,7 @@ export default function KaryawanForm({ departements = [] }) {
                         Nomor HP / WhatsApp
                     </label>
                     <input
-                        type="tel"
+                        type="number"
                         value={data.no_hp}
                         onChange={(e) => setData('no_hp', e.target.value)}
                         placeholder="08xxxxxxxxxx"

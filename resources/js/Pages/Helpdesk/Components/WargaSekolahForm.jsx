@@ -2,6 +2,12 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useForm } from '@inertiajs/react';
 import axios from 'axios';
 import SearchableSelect from '../../../Components/SearchableSelect';
+import {
+    IDENTITY_STORAGE_KEYS,
+    loadSavedIdentity,
+    saveIdentity,
+    clearIdentity,
+} from '../utils/helpdeskIdentityStorage';
 
 const LOKASI_SEKOLAH = [
     'KB Avicenna Pamulang',
@@ -21,6 +27,7 @@ export default function WargaSekolahForm({ options = [] }) {
     const [nisError, setNisError] = useState('');
     const [fileError, setFileError] = useState('');
     const [previewUrl, setPreviewUrl] = useState(null);
+    const [isAutoFilled, setIsAutoFilled] = useState(false);
     const fileInputRef = useRef(null);
 
     const { data, setData, post, processing, errors } = useForm({
@@ -42,6 +49,28 @@ export default function WargaSekolahForm({ options = [] }) {
         [options]
     );
 
+    useEffect(() => {
+        const saved = loadSavedIdentity(IDENTITY_STORAGE_KEYS.WARGA_SEKOLAH);
+        if (!saved?.nis) return;
+
+        setNisInput(saved.nis);
+        setVerifiedSiswa({
+            nis: saved.nis,
+            nama: saved.nama || '',
+            nama_orang_tua: saved.nama_orangtua || '',
+        });
+        setData((prev) => ({
+            ...prev,
+            nis: saved.nis,
+            nama: saved.nama || '',
+            nama_orangtua: saved.nama_orangtua || '',
+            email: saved.email || '',
+            no_hp: saved.no_hp || '',
+            lokasi_kendala: saved.lokasi_kendala || '',
+        }));
+        setIsAutoFilled(true);
+    }, []);
+
     const handleVerifyNis = async (e) => {
         e.preventDefault();
         if (!nisInput.trim()) {
@@ -54,13 +83,26 @@ export default function WargaSekolahForm({ options = [] }) {
             const res = await axios.post('/helpdesk/get-siswa-by-nis', { nis: nisInput.trim() });
             if (res.data?.success) {
                 const siswa = res.data.data;
+                const verifiedNis = nisInput.trim();
                 setVerifiedSiswa(siswa);
-                setData((prev) => ({
-                    ...prev,
-                    nis: nisInput.trim(),
-                    nama: siswa.nama || '',
-                    nama_orangtua: siswa.nama_orang_tua || '',
-                }));
+                setIsAutoFilled(false);
+                setData((prev) => {
+                    const next = {
+                        ...prev,
+                        nis: verifiedNis,
+                        nama: siswa.nama || '',
+                        nama_orangtua: siswa.nama_orang_tua || '',
+                    };
+                    saveIdentity(IDENTITY_STORAGE_KEYS.WARGA_SEKOLAH, {
+                        nis: next.nis,
+                        nama: next.nama,
+                        nama_orangtua: next.nama_orangtua,
+                        email: next.email,
+                        no_hp: next.no_hp,
+                        lokasi_kendala: next.lokasi_kendala,
+                    });
+                    return next;
+                });
             } else {
                 setNisError(res.data?.message || 'NIS tidak ditemukan.');
             }
@@ -109,8 +151,33 @@ export default function WargaSekolahForm({ options = [] }) {
         return () => URL.revokeObjectURL(objectUrl);
     }, [data.choosefile]);
 
+    const handleResetIdentity = () => {
+        clearIdentity(IDENTITY_STORAGE_KEYS.WARGA_SEKOLAH);
+        setVerifiedSiswa(null);
+        setIsAutoFilled(false);
+        setNisInput('');
+        setNisError('');
+        setData((prev) => ({
+            ...prev,
+            nis: '',
+            nama: '',
+            nama_orangtua: '',
+            email: '',
+            no_hp: '',
+            lokasi_kendala: '',
+        }));
+    };
+
     const handleSubmit = (e) => {
         e.preventDefault();
+        saveIdentity(IDENTITY_STORAGE_KEYS.WARGA_SEKOLAH, {
+            nis: data.nis,
+            nama: data.nama,
+            nama_orangtua: data.nama_orangtua,
+            email: data.email,
+            no_hp: data.no_hp,
+            lokasi_kendala: data.lokasi_kendala,
+        });
         post('/helpdesk/store-tiket', { forceFormData: true });
     };
 
@@ -168,12 +235,17 @@ export default function WargaSekolahForm({ options = [] }) {
                                     </span>
                                 )}
                             </div>
+                            {isAutoFilled && (
+                                <p className="text-[11px] font-medium text-blue-700/80 dark:text-cyan-300/80">
+                                    Identitas terisi otomatis dari perangkat ini.
+                                </p>
+                            )}
                         </div>
                     </div>
 
                     <button
                         type="button"
-                        onClick={() => setVerifiedSiswa(null)}
+                        onClick={handleResetIdentity}
                         className="self-start sm:self-center shrink-0 px-3.5 py-2 rounded-lg text-xs font-semibold text-blue-700 dark:text-cyan-300 bg-blue-100/70 hover:bg-blue-200/70 dark:bg-blue-900/40 dark:hover:bg-blue-800/50 border border-blue-200/80 dark:border-blue-700/60 transition-colors"
                     >
                         Ganti NIS
@@ -200,7 +272,7 @@ export default function WargaSekolahForm({ options = [] }) {
                 <div>
                     <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Nomor HP / WhatsApp</label>
                     <input
-                        type="tel"
+                        type="number"
                         value={data.no_hp}
                         onChange={(e) => setData('no_hp', e.target.value)}
                         placeholder="08xxxxxxxxxx"
