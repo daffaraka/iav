@@ -75,6 +75,7 @@ class MasterSiswaController extends Controller
                 'sub_kelas',
                 'jenis_kelamin',
                 'status',
+                'email',
                 'sekolah_id',
             ])
             ->with('sekolah:id,nama_sekolah');
@@ -85,8 +86,7 @@ class MasterSiswaController extends Controller
                 $q->where('nama', 'like', "%{$search}%")
                     ->orWhere('nis', 'like', "%{$search}%")
                     ->orWhere('nisn', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('nama_orang_tua', 'like', "%{$search}%");
+                    ->orWhere('email', 'like', "%{$search}%");
             });
         }
 

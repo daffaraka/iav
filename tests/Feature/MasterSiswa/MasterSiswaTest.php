@@ -74,12 +74,22 @@ class MasterSiswaTest extends TestCase
                 ->has('siswa.data', 1)
                 ->where('siswa.data.0.id', $siswaTarget->id)
                 ->where('siswa.total', 1)
+                ->where('siswa.data.0.email', $siswaTarget->email)
                 ->missing('siswa.data.0.alamat')
                 ->missing('siswa.data.0.no_hp')
-                ->missing('siswa.data.0.email')
                 ->missing('siswa.data.0.tanggal_lahir')
                 ->has('filterOptions.units')
                 ->has('filterOptions.sekolahs')
+            );
+
+        // Pastikan pencarian tidak lagi mencocokkan nama_orang_tua
+        $this->actingAs($viewer)
+            ->get('/siswa?search=' . urlencode('Orang Tua Uji'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('MasterSiswa/Index')
+                ->has('siswa.data', 0)
+                ->where('siswa.total', 0)
             );
     }
 

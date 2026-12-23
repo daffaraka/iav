@@ -22,8 +22,18 @@ export default function SiswaTableRow({ item, rowNumber, canManage }) {
                 <div className="font-semibold text-slate-800 dark:text-slate-100">
                     {item.nama}
                 </div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">
-                    {item.sekolah?.nama_sekolah || '-'}
+                <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                    <span className="text-xs text-slate-500 dark:text-slate-400">
+                        {item.sekolah?.nama_sekolah || '-'}
+                    </span>
+                    {item.email && (
+                        <span
+                            className="inline-flex max-w-[220px] truncate rounded-md border border-surface-200 bg-surface-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:border-surface-600 dark:bg-surface-700/70 dark:text-slate-300"
+                            title={item.email}
+                        >
+                            {item.email}
+                        </span>
+                    )}
                 </div>
             </td>
             <td className="py-3 px-3">
