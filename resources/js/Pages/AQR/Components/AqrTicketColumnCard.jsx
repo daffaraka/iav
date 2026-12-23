@@ -1,6 +1,11 @@
 import React from 'react';
 import { Link } from '@inertiajs/react';
+import { cn } from '../../../lib/cn';
 import AqrEmptyState from './AqrEmptyState';
+
+function isUmumLocation(lokasi) {
+    return typeof lokasi === 'string' && lokasi.trim().toLowerCase() === 'umum';
+}
 
 export default function AqrTicketColumnCard({
     title,
@@ -56,10 +61,17 @@ export default function AqrTicketColumnCard({
                                     </p>
                                 </Link>
                                 <div className="mt-2 pt-2 border-t border-surface-100 dark:border-surface-700 flex justify-between items-center">
-                                    <span className="text-[10px] font-medium bg-surface-100 dark:bg-surface-700 text-slate-600 dark:text-slate-300 px-1.5 py-0.5 rounded">
+                                    <span
+                                        className={cn(
+                                            'text-[10px] font-medium px-1.5 py-0.5 rounded-md',
+                                            isUmumLocation(tiket.lokasi_kendala)
+                                                ? 'bg-slate-800 text-white dark:bg-surface-950 dark:text-slate-100 dark:ring-1 dark:ring-inset dark:ring-surface-700'
+                                                : 'bg-surface-100 dark:bg-surface-700 text-slate-600 dark:text-slate-300'
+                                        )}
+                                    >
                                         {tiket.lokasi_kendala}
                                     </span>
-                                    <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded ${badgeClass}`}>
+                                    <span className={cn('text-[10px] font-medium px-1.5 py-0.5 rounded-md', badgeClass)}>
                                         {statusLabel}
                                     </span>
                                 </div>
