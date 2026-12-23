@@ -3,7 +3,10 @@
     "type": "module",
     "scripts": {
         "dev": "vite",
-        "build": "vite build"
+        "build": "vite build",
+        "remotion:studio": "remotion studio resources/js/remotion/index.js",
+        "remotion:render:siswa:16x9": "remotion render resources/js/remotion/index.js AqrPanduanSiswaLandscape storage/app/public/videos/aqr-panduan-siswa-16x9.mp4",
+        "remotion:render:siswa:9x16": "remotion render resources/js/remotion/index.js AqrPanduanSiswaPortrait storage/app/public/videos/aqr-panduan-siswa-9x16.mp4"
     },
     "devDependencies": {
         "@tailwindcss/forms": "^0.5.2",
@@ -22,6 +25,9 @@
         "@dnd-kit/sortable": "^10.0.0",
         "@dnd-kit/utilities": "^3.2.2",
         "@inertiajs/react": "^3.3.1",
+        "@remotion/cli": "4.0.551",
+        "@remotion/google-fonts": "4.0.551",
+        "@remotion/player": "4.0.551",
         "@tanstack/react-table": "^8.21.3",
         "@vitejs/plugin-react": "^4.7.0",
         "apexcharts": "^5.14.0",
@@ -34,6 +40,7 @@
         "react-apexcharts": "^2.1.0",
         "react-dom": "^19.2.7",
         "react-hot-toast": "^2.6.0",
+        "remotion": "4.0.551",
         "tailwind-merge": "^3.7.3"
     }
 }

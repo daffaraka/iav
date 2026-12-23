@@ -211,6 +211,11 @@ class HomeAQRController extends Controller
         return Inertia::render('Helpdesk/HelpdeskTracking');
     }
 
+    public function panduanSiswa()
+    {
+        return Inertia::render('Helpdesk/HelpdeskPanduanSiswa');
+    }
+
     public function pencarianTiket(Request $request)
     {
         $validated = $request->validate([

@@ -20,6 +20,8 @@ Route::prefix('helpdesk')->name('helpdesk.')->group(function () {
     Route::get('/cek-pengirim', [HomeAQRController::class, 'cekPengirim'])->name('home.cek-pengirim');
     Route::post('/store-tiket', [HomeAQRController::class, 'storeTiket'])->name('home.tiket-store');
     Route::get('/tiket/tracking', [HomeAQRController::class, 'tracking'])->name('home.tiket-tracking');
+    // Sementara dinonaktifkan di frontend publik siswa (akses pratinjau dipindah ke internal /dashboard/aqr/panduan-siswa)
+    // Route::get('/panduan-siswa', [HomeAQRController::class, 'panduanSiswa'])->name('home.panduan-siswa');
     Route::post('/pencarian-tiket', [HomeAQRController::class, 'pencarianTiket'])->name('home.pencarianTiket');
     Route::get('/tiket/tracking/{tiket}', [HomeAQRController::class, 'show'])->name('home.tiket-show');
     Route::post('/kepuasan/store/{tiket}', [HomeAQRController::class, 'storeKepuasan'])->name('home.kepuasan-store');

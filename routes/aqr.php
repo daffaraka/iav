@@ -11,6 +11,7 @@ use App\Http\Controllers\AQR\AnalyticsController;
 use App\Http\Controllers\AQR\AqrAutoForwardController;
 use App\Http\Controllers\AQR\AqrEscalationController;
 use App\Http\Controllers\AQR\AqrUrgencyDemoController;
+use App\Http\Controllers\AQR\HomeAQRController;
 
 Route::middleware('auth')->prefix('dashboard/aqr')->name('dashboard.aqr.')->group(function () {
     Route::get('/', [AQRController::class, 'index'])->name('dashboard');
@@ -59,4 +60,7 @@ Route::middleware('auth')->prefix('dashboard/aqr')->name('dashboard.aqr.')->grou
 
     // Forward Ticket
     Route::post('tiket/forward', [TiketController::class, 'forwardTicket'])->name('tiket.forward');
+
+    // Pratinjau Video Panduan Siswa (khusus internal sebelum rilis ke frontend publik)
+    Route::get('panduan-siswa', [HomeAQRController::class, 'panduanSiswa'])->name('panduan-siswa');
 });
