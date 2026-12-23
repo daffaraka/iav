@@ -4,7 +4,10 @@ namespace App\Http\Controllers\AQR;
 
 use App\Models\User;
 use App\Models\Tiket;
+use App\Models\TiketEscalation;
+use App\Services\AqrEscalationService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Auth;
 
@@ -38,24 +41,46 @@ class AQRController extends Controller
             }
         } elseif ($user->hasAnyRole(['kepala-tata-usaha', 'kepala-sekolah', 'kepala-psikolog', 'psikolog'])) {
             if ($user->hasRole('kepala-tata-usaha')) {
-                $baseQuery->whereHas('option', function ($query) {
-                    $query->where('kategori_pic', 'Kepala TU');
-                })->where('lokasi_sekolah', $unit);
+                // KTU pusat (unit BPS / Kepala Departemen GA) dapat melihat seluruh tiket lintas unit & kategori
+                if ($unit !== 'BPS') {
+                    $baseQuery->whereHas('option', function ($query) {
+                        $query->where('kategori_pic', 'Kepala TU');
+                    })->where('lokasi_sekolah', $unit);
+                }
             } elseif ($user->hasRole('kepala-sekolah')) {
                 $baseQuery->whereHas('option', function ($query) {
                     $query->where('kategori_pic', 'Kepala Sekolah');
                 })->where('lokasi_sekolah', $unit);
+
+                if (!empty($jenjang)) {
+                    $baseQuery->whereIn('jenjang', $this->resolveJenjangGroup($jenjang));
+                }
             } elseif ($user->hasRole('kepala-psikolog') || $user->hasRole('psikolog')) {
                 $baseQuery->whereHas('option', function ($query) {
                     $query->where('kategori_pic', 'Psikolog');
                 });
 
                 if ($unit !== 'BPS') {
-                    $baseQuery->where('jenjang', $jenjang)->where('lokasi_sekolah', $unit);
+                    $baseQuery->where('lokasi_sekolah', $unit);
+                    if (!empty($jenjang)) {
+                        $baseQuery->whereIn('jenjang', $this->resolveJenjangGroup($jenjang));
+                    }
                 }
             }
         } else {
-            $baseQuery->where('lokasi_sekolah', $unit)->where('pic_id', $user->id);
+            $isBpsReviewer = $user->can('aqr.escalation.review')
+                || in_array($user->email, AqrEscalationService::DEFAULT_BPS_EMAILS, true);
+
+            if ($isBpsReviewer) {
+                $baseQuery->where(function ($q) use ($unit, $user) {
+                    $q->where('is_escalated_bps', true)
+                        ->orWhere(function ($sub) use ($unit, $user) {
+                            $sub->where('lokasi_sekolah', $unit)->where('pic_id', $user->id);
+                        });
+                });
+            } else {
+                $baseQuery->where('lokasi_sekolah', $unit)->where('pic_id', $user->id);
+            }
         }
 
         // Terapkan filter periode ke baseQuery agar KPI, kolom tiket, dan semua chart sebanding
@@ -147,12 +172,17 @@ class AQRController extends Controller
             ->map(fn($item) => ['name' => $item->pengirim ?: 'Tidak Diketahui', 'y' => (int) $item->total_pengirim])
             ->toArray();
 
+        $escalatedPendingCount = Schema::hasTable('tiket_escalations')
+            ? TiketEscalation::whereIn('status', TiketEscalation::ACTIVE_STATUSES)->count()
+            : 0;
+
         return \Inertia\Inertia::render('AQR/dashboard-aqr', [
             'stats' => [
                 'new' => $tiketNew,
                 'proses' => $tiketProses,
                 'closed' => $tiketClosed,
                 'total' => $totalTiket,
+                'escalated_bps' => $escalatedPendingCount,
             ],
             'latestTiket' => $latestTiket,
             'latestProses' => $latestProses,
@@ -172,5 +202,15 @@ class AQRController extends Controller
                 'periode' => $periode,
             ],
         ]);
+    }
+
+    private function resolveJenjangGroup(string $jenjang): array
+    {
+        $normalized = strtoupper(trim($jenjang));
+        if (in_array($normalized, ['KB', 'TK', 'KB-TK'], true)) {
+            return ['KB', 'TK', 'KB-TK'];
+        }
+
+        return [$jenjang];
     }
 }

@@ -9,6 +9,7 @@ use App\Http\Controllers\AQR\DashboardAQRController;
 use App\Http\Controllers\AQR\ProgresTiketController;
 use App\Http\Controllers\AQR\AnalyticsController;
 use App\Http\Controllers\AQR\AqrAutoForwardController;
+use App\Http\Controllers\AQR\AqrEscalationController;
 use App\Http\Controllers\AQR\AqrUrgencyDemoController;
 
 Route::middleware('auth')->prefix('dashboard/aqr')->name('dashboard.aqr.')->group(function () {
@@ -48,6 +49,13 @@ Route::middleware('auth')->prefix('dashboard/aqr')->name('dashboard.aqr.')->grou
     Route::get('auto-forward', [AqrAutoForwardController::class, 'index'])->name('auto-forward.index');
     Route::put('auto-forward/config', [AqrAutoForwardController::class, 'updateConfig'])->name('auto-forward.config');
     Route::put('auto-forward/rules', [AqrAutoForwardController::class, 'updateRules'])->name('auto-forward.rules');
+
+    // Eskalasi Tiket ke BPS (MVP Manual)
+    Route::get('eskalasi', [AqrEscalationController::class, 'index'])->name('escalation.index');
+    Route::post('tiket/{tiket}/eskalasi', [AqrEscalationController::class, 'store'])->name('escalation.store');
+    Route::post('eskalasi/{escalation}/accept', [AqrEscalationController::class, 'accept'])->name('escalation.accept');
+    Route::post('eskalasi/{escalation}/return', [AqrEscalationController::class, 'returnToUnit'])->name('escalation.return');
+    Route::post('eskalasi/{escalation}/resolve', [AqrEscalationController::class, 'resolve'])->name('escalation.resolve');
 
     // Forward Ticket
     Route::post('tiket/forward', [TiketController::class, 'forwardTicket'])->name('tiket.forward');

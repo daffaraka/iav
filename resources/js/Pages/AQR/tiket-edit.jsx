@@ -6,12 +6,15 @@ import { useTheme } from "../../Contexts/ThemeContext";
 import { format } from "date-fns";
 import { id } from "date-fns/locale";
 import axios from "axios";
+import EscalationRequestModal from "./Components/EscalationRequestModal";
+import EscalationStatusBanner from "./Components/EscalationStatusBanner";
 
 export default function TiketEdit({
     tiket,
     picSelect,
     userRoles,
     currentUser,
+    escalationMeta,
     flash,
 }) {
     const { isDarkMode } = useTheme();
@@ -20,6 +23,7 @@ export default function TiketEdit({
     const [isForwardTUModalOpen, setForwardTUModalOpen] = useState(false);
     const [isPICModalOpen, setPICModalOpen] = useState(false);
     const [isSelesaiModalOpen, setSelesaiModalOpen] = useState(false);
+    const [isEscalationModalOpen, setEscalationModalOpen] = useState(false);
 
     // AI Form
     const { post: postAi, processing: aiProcessing } = useForm({});
@@ -199,7 +203,19 @@ export default function TiketEdit({
                         #{tiket.no_tiket}
                     </p>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
+                    {escalationMeta?.canEscalateBps &&
+                        status !== "Selesai" &&
+                        !escalationMeta?.hasActiveEscalation && (
+                            <button
+                                type="button"
+                                onClick={() => setEscalationModalOpen(true)}
+                                className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-sm font-semibold shadow-sm transition-colors flex items-center gap-2"
+                            >
+                                <i className="ph-duotone ph-arrow-square-up-right text-lg"></i>
+                                Eskalasi ke BPS
+                            </button>
+                        )}
                     {!tiket.ai_analyzed_at ? (
                         <button
                             onClick={handleAiAnalyze}
@@ -222,6 +238,16 @@ export default function TiketEdit({
 
             <Alert type="success" message={flash?.success} />
             <Alert type="error" message={flash?.error} />
+
+            {tiket.latest_escalation && (
+                <div className="mb-6">
+                    <EscalationStatusBanner
+                        escalation={tiket.latest_escalation}
+                        reasonOptions={escalationMeta?.reasonOptions}
+                        canReviewEscalation={escalationMeta?.canReviewEscalation}
+                    />
+                </div>
+            )}
 
             <div className="space-y-6">
                 {/* Full Width - Detail Tiket */}
@@ -783,7 +809,7 @@ export default function TiketEdit({
                                                 </div>
                                             )}
 
-                                            {isGroupB && (
+                                            {(isGroupB || (isPic && escalationMeta?.canReviewEscalation)) && (
                                                 <div className="p-4 bg-white dark:bg-surface-800 rounded-xl border border-surface-100 dark:border-surface-700 mb-4 shadow-sm space-y-4">
                                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                                         <div>
@@ -937,7 +963,7 @@ export default function TiketEdit({
                                                 ) : status === "Proses" ? (
                                                     // Allow Group B members to still submit if they are assigned as PIC or are filling out penanganan,
                                                     // but conceptually hide it for Kepsek who just views it disabled
-                                                    isGroupB ? (
+                                                    (isGroupB || (isPic && escalationMeta?.canReviewEscalation)) ? (
                                                         <button
                                                             type="submit"
                                                             disabled={
@@ -1315,6 +1341,12 @@ export default function TiketEdit({
                     </div>
                 </div>
             )}
+            <EscalationRequestModal
+                isOpen={isEscalationModalOpen}
+                onClose={() => setEscalationModalOpen(false)}
+                tiketId={tiket.id}
+                reasonOptions={escalationMeta?.reasonOptions}
+            />
         </AuthenticatedLayout>
     );
 }

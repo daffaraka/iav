@@ -7,9 +7,11 @@ use App\Mail\TiketCreatedMail;
 use App\Mail\TiketResponMail;
 use App\Models\ProgresTiket;
 use App\Models\Tiket;
+use App\Models\TiketEscalation;
 use App\Models\User;
 use App\Notifications\TiketNotification;
 use App\Services\AqrAutoForwardService;
+use App\Services\AqrEscalationService;
 use App\Services\Audit\AuditTrailService;
 use App\Services\NotificationDispatcher;
 use Illuminate\Http\Request;
@@ -74,9 +76,10 @@ class TiketController extends Controller
         $unit = $user->unit;
 
         $data['title'] = 'Manajemen Tiket AQR';
-        $query = Tiket::with(['first_pic', 'pic', 'option', 'watchers.user', 'autoForwardedBy'])->latest();
+        $query = Tiket::with(['first_pic', 'pic', 'option', 'watchers.user', 'autoForwardedBy', 'latestEscalation.handledBy'])->latest();
 
-        if ($user->hasAnyRole(['super-admin', 'admin', 'humas'])) {
+        if ($user->hasAnyRole(['super-admin', 'admin', 'humas']) || ($user->hasRole('kepala-tata-usaha') && $unit === 'BPS')) {
+            // Super Admin, Admin, Humas, dan KTU Pusat BPS (Kepala Departemen GA) dapat melihat seluruh tiket
             $data['data'] = $query->get();
         } elseif ($user->hasAnyRole(['kepala-sekolah', 'kepala-tata-usaha', 'kepala-psikolog'])) {
             $kategoriPics = $this->getKategoriPicByRoles();
@@ -89,11 +92,27 @@ class TiketController extends Controller
                     $q->whereIn('kategori_pic', $kategoriPics);
                 });
             }
+
+            // Hindari bypass lintas jenjang untuk Kepala Sekolah & Kepala Psikolog unit sekolah
+            // (KTU tetap menaungi 1 unit penuh lintas jenjang)
+            if (
+                $unit !== 'BPS'
+                && !$user->hasRole('kepala-tata-usaha')
+                && $user->hasAnyRole(['kepala-sekolah', 'kepala-psikolog'])
+                && !empty($user->jenjang)
+            ) {
+                $query->whereIn('jenjang', $this->resolveJenjangGroup($user->jenjang));
+            }
+
             $data['data'] = $query->get();
         } else {
-            $query->where(function ($q) use ($user) {
+            $isBpsReviewer = $this->canReviewBpsEscalation($user);
+            $query->where(function ($q) use ($user, $isBpsReviewer) {
                 $q->where('pic_id', $user->id)
                     ->orWhereHas('watchers', fn ($w) => $w->where('user_id', $user->id));
+                if ($isBpsReviewer) {
+                    $q->orWhere('is_escalated_bps', true);
+                }
             });
             $data['data'] = $query->get();
         }
@@ -164,34 +183,16 @@ class TiketController extends Controller
 
     public function show($id)
     {
-        $tiket = Tiket::with(['first_pic', 'pic', 'option', 'siswa', 'progres' => function ($query) {
-            $query->latest();
-        }])->findOrFail($id);
+        $tiket = Tiket::with($this->detailRelations())->findOrFail($id);
 
-        $picSelect = User::select('id', 'name', 'unit', 'jabatan', 'departemen')->get();
-
-        return \Inertia\Inertia::render('AQR/tiket-edit', [
-            'tiket' => $tiket,
-            'picSelect' => $picSelect,
-            'userRoles' => Auth::user()->getRoleNames(),
-            'currentUser' => Auth::user()
-        ]);
+        return \Inertia\Inertia::render('AQR/tiket-edit', $this->buildTicketEditPayload($tiket));
     }
 
     public function edit($id)
     {
-        $tiket = Tiket::with(['first_pic', 'pic', 'option', 'progres' => function ($query) {
-            $query->latest();
-        }])->find($id);
+        $tiket = Tiket::with($this->detailRelations())->findOrFail($id);
 
-        $picSelect = User::select('id', 'name', 'unit', 'jabatan', 'departemen')->get();
-
-        return \Inertia\Inertia::render('AQR/tiket-edit', [
-            'tiket' => $tiket,
-            'picSelect' => $picSelect,
-            'userRoles' => Auth::user()->getRoleNames(),
-            'currentUser' => Auth::user()
-        ]);
+        return \Inertia\Inertia::render('AQR/tiket-edit', $this->buildTicketEditPayload($tiket));
     }
 
     public function update(Request $request, $id)
@@ -231,7 +232,7 @@ class TiketController extends Controller
 
 
         // dd($request->all());
-        if (Auth::user()->hasAnyRole(['super-admin', 'admin', 'humas', 'tata-usaha', 'kepala-sekolah', 'kepala-tata-usaha', 'kepala-psikolog', 'staff', 'guru', 'wali-kelas', 'wakakur', 'wakasis', 'psikolog']) || Auth::id() === $tiket->pic_id) {
+        if (Auth::user()->hasAnyRole(['super-admin', 'admin', 'humas', 'tata-usaha', 'kepala-sekolah', 'kepala-tata-usaha', 'kepala-psikolog', 'staff', 'guru', 'wali-kelas', 'wakakur', 'wakasis', 'psikolog']) || Auth::id() === $tiket->pic_id || $this->canReviewBpsEscalation(Auth::user())) {
 
             $oldPicId = $tiket->pic_id;
             $oldStatus = $tiket->status;
@@ -475,5 +476,65 @@ class TiketController extends Controller
             ->filter(fn($_, $role) => Auth::user()->hasRole($role))
             ->values()
             ->toArray();
+    }
+
+    private function resolveJenjangGroup(string $jenjang): array
+    {
+        $normalized = strtoupper(trim($jenjang));
+        if (in_array($normalized, ['KB', 'TK', 'KB-TK'], true)) {
+            return ['KB', 'TK', 'KB-TK'];
+        }
+
+        return [$jenjang];
+    }
+
+    private function detailRelations(): array
+    {
+        return [
+            'first_pic',
+            'pic',
+            'option',
+            'siswa',
+            'latestEscalation.escalatedBy',
+            'latestEscalation.handledBy',
+            'escalations.escalatedBy',
+            'escalations.handledBy',
+            'progres' => fn ($query) => $query->latest(),
+        ];
+    }
+
+    private function buildTicketEditPayload(Tiket $tiket): array
+    {
+        $user = Auth::user();
+        $picSelect = User::select('id', 'name', 'unit', 'jabatan', 'departemen')->get();
+        $hasActiveEscalation = $tiket->escalations
+            ->whereIn('status', TiketEscalation::ACTIVE_STATUSES)
+            ->isNotEmpty();
+
+        return [
+            'tiket' => $tiket,
+            'picSelect' => $picSelect,
+            'userRoles' => $user->getRoleNames(),
+            'currentUser' => $user,
+            'escalationMeta' => [
+                'canEscalateBps' => $this->canSubmitBpsEscalation($user),
+                'canReviewEscalation' => $this->canReviewBpsEscalation($user),
+                'hasActiveEscalation' => $hasActiveEscalation,
+                'reasonOptions' => TiketEscalation::REASON_OPTIONS,
+            ],
+        ];
+    }
+
+    private function canSubmitBpsEscalation(User $user): bool
+    {
+        return $user->can('aqr.escalate.bps')
+            || $user->hasAnyRole(['super-admin', 'kepala-sekolah', 'kepala-tata-usaha', 'kepala-psikolog']);
+    }
+
+    private function canReviewBpsEscalation(User $user): bool
+    {
+        return $user->can('aqr.escalation.review')
+            || $user->hasRole('super-admin')
+            || in_array($user->email, AqrEscalationService::DEFAULT_BPS_EMAILS, true);
     }
 }

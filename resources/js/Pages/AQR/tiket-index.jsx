@@ -3,6 +3,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout';
 import DataTable from '../../Components/DataTable';
 import ConfirmModal from '../../Components/ConfirmModal';
+import EscalationStatusBadge from './Escalation/Components/EscalationStatusBadge';
 
 export default function TiketIndex({ tikets, userRoles }) {
     const [confirmModal, setConfirmModal] = useState({ isOpen: false, id: null });
@@ -40,7 +41,7 @@ export default function TiketIndex({ tikets, userRoles }) {
                 header: 'ID Tiket',
                 accessorKey: 'kode_tiket',
                 cell: info => (
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
                         <span className="font-semibold text-slate-800 dark:text-white">
                             {info.getValue() || info.row.original.no_tiket}
                         </span>
@@ -51,6 +52,12 @@ export default function TiketIndex({ tikets, userRoles }) {
                             >
                                 Auto-Fwd
                             </span>
+                        )}
+                        {info.row.original.is_escalated_bps && (
+                            <EscalationStatusBadge
+                                status={info.row.original.escalation_status}
+                                compact={true}
+                            />
                         )}
                     </div>
                 ),

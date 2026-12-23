@@ -140,6 +140,14 @@ export const SIDEBAR_MENU_GROUPS = [
                 roles: ['kepala-sekolah', 'super-admin'],
             },
             {
+                id: 'aqr-eskalasi-bps',
+                label: 'Eskalasi BPS',
+                title: 'Antrian Eskalasi Masalah ke BPS',
+                href: '/dashboard/aqr/eskalasi',
+                icon: 'ph-duotone ph-arrow-square-up-right',
+                permissions: ['aqr.escalation.review'],
+            },
+            {
                 id: 'aqr-option',
                 label: 'Opsi AQR',
                 title: 'Opsi AQR',

@@ -29,6 +29,8 @@ class Tiket extends Model
         'status',
         'is_auto_forwarded',
         'auto_forwarded_by',
+        'is_escalated_bps',
+        'escalation_status',
         'filename',
         'pengirim',
         'admin_humas_id',
@@ -56,6 +58,7 @@ class Tiket extends Model
         'rating' => 'integer',
         'ai_analyzed_at' => 'datetime',
         'is_auto_forwarded' => 'boolean',
+        'is_escalated_bps' => 'boolean',
     ];
 
     public function first_pic(): BelongsTo
@@ -96,6 +99,16 @@ class Tiket extends Model
     public function autoForwardedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'auto_forwarded_by');
+    }
+
+    public function escalations()
+    {
+        return $this->hasMany(TiketEscalation::class, 'tiket_id')->latest('id');
+    }
+
+    public function latestEscalation()
+    {
+        return $this->hasOne(TiketEscalation::class, 'tiket_id')->latestOfMany('id');
     }
 
     public function getAutoAssignedTU()
