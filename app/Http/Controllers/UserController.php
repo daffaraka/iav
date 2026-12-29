@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Departement;
 use App\Models\User;
 use App\Services\Audit\AuditTrailService;
 use Illuminate\Http\Request;
@@ -13,7 +14,22 @@ class UserController extends Controller
 {
     public function index()
     {
-        $users = User::with('roles')->latest()->get();
+        $users = User::select([
+            'id',
+            'kode_karyawan',
+            'name',
+            'email',
+            'jabatan',
+            'departemen',
+            'unit',
+            'jenjang',
+            'kelas',
+            'sub_kelas',
+            'st_kerja',
+            'is_active',
+            'is_hris_managed',
+            'created_at',
+        ])->with('roles:id,name')->latest()->get();
 
         $totalUsers = $users->count();
         $activeUsers = $users->filter(fn (User $user) => (bool) $user->is_active)->count();
@@ -56,6 +72,8 @@ class UserController extends Controller
             'employee_code' => 'nullable|string|max:50',
             'position' => 'nullable|string|max:100',
             'department' => 'nullable|string|max:100',
+            'departemen' => 'nullable|string|max:100',
+            'dept_id' => 'nullable|integer|exists:departements,id',
             'location' => 'nullable|string|max:100',
             'role' => 'required|exists:roles,name'
         ]);
@@ -77,10 +95,21 @@ class UserController extends Controller
 
     public function edit($id)
     {
-        $user = User::findOrFail($id);
-        $roles = Role::all();
-        $jabatans = User::whereNotIn('unit', ['BPS'])->pluck('jabatan')->unique()->values();
-        $departemens = User::whereNotIn('unit', ['BPS'])->pluck('departemen')->unique()->values();
+        $user = User::with('roles')->findOrFail($id);
+        $roles = Role::orderBy('name')->get(['id', 'name']);
+        $jabatans = User::whereNotNull('jabatan')
+            ->where('jabatan', '!=', '')
+            ->distinct()
+            ->orderBy('jabatan')
+            ->pluck('jabatan')
+            ->values();
+        $departemens = User::whereNotNull('departemen')
+            ->where('departemen', '!=', '')
+            ->distinct()
+            ->orderBy('departemen')
+            ->pluck('departemen')
+            ->values();
+        $departementOptions = Departement::orderBy('id')->get(['id', 'nama_dept']);
         $title = 'Edit User '.$user->name;
         $permissions = \Spatie\Permission\Models\Permission::all();
         $userPermissions = $user->getDirectPermissions()->pluck('id', 'id')->all();
@@ -89,6 +118,7 @@ class UserController extends Controller
             'roles' => $roles,
             'jabatans' => $jabatans,
             'departemens' => $departemens,
+            'departementOptions' => $departementOptions,
             'title' => $title,
             'permissions' => $permissions,
             'userPermissions' => $userPermissions
@@ -128,6 +158,8 @@ class UserController extends Controller
             'email' => 'email|unique:users,email,' . $id,
             'password' => 'nullable|string|min:8',
             'department' => 'nullable|string|max:100',
+            'departemen' => 'nullable|string|max:100',
+            'dept_id' => 'nullable|integer|exists:departements,id',
             'location' => 'nullable|string|max:100',
             'roles' => 'required|array',
             'roles.*' => 'exists:roles,name',

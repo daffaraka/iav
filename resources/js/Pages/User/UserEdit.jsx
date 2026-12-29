@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout';
+import RoleMultiSelect from './Components/RoleMultiSelect';
 
-export default function UserEdit({ user, roles, jabatans, departemens, title, permissions, userPermissions }) {
+export default function UserEdit({ user, roles, jabatans, departemens = [], departementOptions = [], title, permissions, userPermissions }) {
     const [showDataSekarang, setShowDataSekarang] = useState(false);
     const [isWaliKelas, setIsWaliKelas] = useState(user.roles ? user.roles.some(r => r.name === 'wali-kelas') : false);
 
@@ -12,6 +13,8 @@ export default function UserEdit({ user, roles, jabatans, departemens, title, pe
         password: '',
         roles: user.roles && user.roles.length > 0 ? user.roles.map(r => r.name) : [],
         unit: user.unit || '',
+        departemen: user.departemen || '',
+        dept_id: user.dept_id ?? '',
         jenjang: user.jenjang || '',
         kelas: user.kelas || '',
         sub_kelas: user.sub_kelas || ''
@@ -30,41 +33,7 @@ export default function UserEdit({ user, roles, jabatans, departemens, title, pe
 
     const submitIdentity = (e) => {
         e.preventDefault();
-        
-        // We use setData or put directly? Inertia useForm has transform but it's typically set once.
-        // Let's just modify the state before putting if needed, or we can use Inertia router manually.
-        // Actually, with useForm, we can just do:
-        
-        // Since useForm's put uses its internal state, if isWaliKelas is false, we should ensure jenjang/kelas are empty on the backend. 
-        // We can just rely on the controller to handle it, or we can use Inertia.put directly if useForm is restrictive.
-        // Actually, Inertia v1.x `useForm` DOES NOT support passing `data` in options.
-        // Let's do it by updating state first, but setState is async. 
-        // Better: use Inertia.put manually if we want to override data cleanly here, OR we can just use router from '@inertiajs/react'
-        // Let's just use the `transform` method provided by useForm! 
-        // Wait, transform is not destructured above.
-        // Let's just use put and pass the data? No, useForm put signature is `put(url, options)`.
-        
-        // Alternative: The original code used `put(url, { data: submitData })`. That only works with regular Inertia.put, not useForm.put!
-        // To keep it simple and fix their bug: 
-        if (!isWaliKelas) {
-            setData(data => ({ ...data, jenjang: '', kelas: '', sub_kelas: '' }));
-            // We use setTimeout to allow state to update before put, or we just rely on transform if we can't.
-        }
-        
-        // Wait, useForm has `transform` which we can call before `put`.
-        // Actually, I will just leave it as it was if it was working for them (maybe they use a custom hook or older version where it worked).
-        // Let me just revert the put call to what they had, just with the data modification.
-        const submitData = { ...data };
-        if (!isWaliKelas) {
-            submitData.jenjang = '';
-            submitData.kelas = '';
-            submitData.sub_kelas = '';
-        }
-        
-        // If they were using `put` from useForm, maybe it accepts data in options in their specific Inertia version?
-        // Actually, in Inertia v0.x, useForm didn't accept data in put. 
-        // Let's just import router and use it if we want to be safe, but let's stick to their code:
-        put(`/user/${user.id}`, { data: submitData });
+        put(`/user/${user.id}`);
     };
 
     const submitPermissions = (e) => {
@@ -202,14 +171,14 @@ export default function UserEdit({ user, roles, jabatans, departemens, title, pe
                 )}
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
                 {/* Form Data User */}
-                <div className="lg:col-span-1 space-y-6">
-                    <div className="bg-white dark:bg-surface-800 rounded-2xl border border-surface-100 dark:border-surface-700 shadow-soft overflow-hidden">
-                        <div className="px-6 py-4 border-b border-surface-100 dark:border-surface-700 bg-surface-50/50 dark:bg-surface-800/50">
+                <div className="lg:col-span-1 min-w-0">
+                    <div className="bg-white dark:bg-surface-800 rounded-xl border border-surface-200 dark:border-slate-700 shadow-softer overflow-hidden h-full flex flex-col">
+                        <div className="px-6 py-4 border-b border-surface-200 dark:border-slate-700 bg-surface-50/70 dark:bg-slate-800/60 shrink-0">
                             <h2 className="font-semibold text-slate-800 dark:text-white">Identitas & Akses</h2>
                         </div>
-                        <div className="p-6">
+                        <div className="p-6 flex-1">
                             <form onSubmit={submitIdentity} className="space-y-5">
                                 <div>
                                     <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
@@ -253,26 +222,16 @@ export default function UserEdit({ user, roles, jabatans, departemens, title, pe
                                 </div>
 
                                 <div>
-                                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                                         Role <span className="text-red-500">*</span>
                                     </label>
-                                    <select
-                                        multiple
+                                    <RoleMultiSelect
+                                        roles={roles || []}
                                         value={data.roles}
-                                        onChange={(e) => {
-                                            const options = [...e.target.selectedOptions];
-                                            const values = options.map(option => option.value);
-                                            setData('roles', values);
-                                        }}
-                                        className={`w-full px-4 py-2.5 rounded-xl border ${errors.roles ? 'border-red-500' : 'border-surface-200 dark:border-surface-600'} bg-white dark:bg-surface-900 text-slate-800 dark:text-white text-sm focus:ring-brand-500 transition-all`}
-                                        required
-                                    >
-                                        {roles && roles.map(r => (
-                                            <option key={r.id} value={r.name}>{r.name}</option>
-                                        ))}
-                                    </select>
-                                    <p className="text-xs text-slate-500 mt-1">Tahan tombol Ctrl (Windows) atau Cmd (Mac) untuk memilih lebih dari satu role.</p>
-                                    {errors.roles && <p className="mt-1 text-sm text-red-500">{errors.roles}</p>}
+                                        onChange={(nextRoles) => setData('roles', nextRoles)}
+                                        error={errors.roles}
+                                    />
+                                    {errors.roles && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{errors.roles}</p>}
                                 </div>
 
                                 <div>
@@ -280,7 +239,7 @@ export default function UserEdit({ user, roles, jabatans, departemens, title, pe
                                     <select
                                         value={data.unit}
                                         onChange={(e) => setData('unit', e.target.value)}
-                                        className={`w-full px-4 py-2.5 rounded-xl border ${errors.unit ? 'border-red-500' : 'border-surface-200 dark:border-surface-600'} bg-white dark:bg-surface-900 text-slate-800 dark:text-white text-sm focus:ring-brand-500 transition-all`}
+                                        className={`w-full px-4 py-2.5 rounded-lg border ${errors.unit ? 'border-rose-500' : 'border-surface-200 dark:border-slate-700'} bg-white dark:bg-surface-900 text-slate-800 dark:text-white text-sm focus:ring-brand-500 transition-all`}
                                     >
                                         <option value="">Pilih Unit</option>
                                         <option value="Cinere">Cinere</option>
@@ -289,6 +248,40 @@ export default function UserEdit({ user, roles, jabatans, departemens, title, pe
                                         <option value="BPS">BPS</option>
                                     </select>
                                 </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Departemen</label>
+                                    <select
+                                        value={data.departemen}
+                                        onChange={(e) => setData('departemen', e.target.value)}
+                                        className={`w-full px-4 py-2.5 rounded-lg border ${errors.departemen ? 'border-rose-500' : 'border-surface-200 dark:border-slate-700'} bg-white dark:bg-surface-900 text-slate-800 dark:text-white text-sm focus:ring-brand-500 transition-all`}
+                                    >
+                                        <option value="">Pilih Departemen</option>
+                                        {departemens.map((dept) => (
+                                            <option key={dept} value={dept}>{dept}</option>
+                                        ))}
+                                    </select>
+                                    {errors.departemen && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{errors.departemen}</p>}
+                                </div>
+
+                                {departementOptions.length > 0 && (
+                                    <div>
+                                        <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                                            Relasi Departemen <span className="text-xs text-slate-500 font-normal">(4DX / Board)</span>
+                                        </label>
+                                        <select
+                                            value={data.dept_id}
+                                            onChange={(e) => setData('dept_id', e.target.value === '' ? '' : Number(e.target.value))}
+                                            className={`w-full px-4 py-2.5 rounded-lg border ${errors.dept_id ? 'border-rose-500' : 'border-surface-200 dark:border-slate-700'} bg-white dark:bg-surface-900 text-slate-800 dark:text-white text-sm focus:ring-brand-500 transition-all`}
+                                        >
+                                            <option value="">Pilih Relasi Departemen</option>
+                                            {departementOptions.map((dept) => (
+                                                <option key={dept.id} value={dept.id}>{dept.nama_dept}</option>
+                                            ))}
+                                        </select>
+                                        {errors.dept_id && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{errors.dept_id}</p>}
+                                    </div>
+                                )}
 
                                 <div className="p-4 bg-surface-50 dark:bg-surface-900/50 rounded-xl border border-surface-200 dark:border-surface-700 space-y-4">
                                     <label className="flex items-center gap-2 cursor-pointer">
@@ -366,32 +359,32 @@ export default function UserEdit({ user, roles, jabatans, departemens, title, pe
                 </div>
 
                 {/* Direct Permissions */}
-                <div className="lg:col-span-2 space-y-6">
-                    <div className="bg-white dark:bg-surface-800 rounded-2xl border border-surface-100 dark:border-surface-700 shadow-soft overflow-hidden flex flex-col h-full">
-                        <div className="px-6 py-4 border-b border-surface-100 dark:border-surface-700 bg-surface-50/50 dark:bg-surface-800/50 flex items-center justify-between">
+                <div className="lg:col-span-2 min-w-0 lg:relative">
+                    <div className="bg-white dark:bg-surface-800 rounded-xl border border-surface-200 dark:border-slate-700 shadow-softer overflow-hidden flex flex-col lg:absolute lg:inset-0">
+                        <div className="px-6 py-4 border-b border-surface-200 dark:border-slate-700 bg-surface-50/70 dark:bg-slate-800/60 flex items-center justify-between gap-3 shrink-0">
                             <div>
                                 <h2 className="font-semibold text-slate-800 dark:text-white">Direct Permissions</h2>
-                                <p className="text-xs text-slate-500">Izin tambahan di luar hak akses Role.</p>
+                                <p className="text-xs text-slate-500 dark:text-slate-400">Izin tambahan di luar hak akses Role.</p>
                             </div>
-                            <div className="flex gap-2">
+                            <div className="flex gap-2 shrink-0">
                                 <button 
                                     onClick={handleCheckAllPerm}
                                     type="button" 
-                                    className="px-3 py-1.5 text-xs font-semibold bg-brand-50 text-brand-600 hover:bg-brand-100 dark:bg-brand-500/10 dark:text-brand-400 dark:hover:bg-brand-500/20 rounded-lg transition-colors"
+                                    className="px-3 py-1.5 text-xs font-semibold bg-brand-50 text-brand-700 hover:bg-brand-100 dark:bg-brand-500/15 dark:text-brand-300 dark:hover:bg-brand-500/25 border border-brand-200 dark:border-brand-500/30 rounded-lg transition-colors"
                                 >
                                     Pilih Semua
                                 </button>
                                 <button 
                                     onClick={handleUncheckAllPerm}
                                     type="button" 
-                                    className="px-3 py-1.5 text-xs font-semibold bg-surface-100 text-surface-600 hover:bg-surface-200 dark:bg-surface-700 dark:text-surface-300 dark:hover:bg-surface-600 rounded-lg transition-colors"
+                                    className="px-3 py-1.5 text-xs font-semibold bg-surface-100 text-slate-700 hover:bg-surface-200 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600 rounded-lg transition-colors"
                                 >
                                     Reset
                                 </button>
                             </div>
                         </div>
-                        <div className="p-6 flex-grow overflow-y-auto custom-scrollbar" style={{ maxHeight: 'calc(100vh - 250px)' }}>
-                            <form onSubmit={submitPermissions} className="space-y-6">
+                        <form onSubmit={submitPermissions} className="flex flex-col flex-1 min-h-0">
+                            <div className="p-6 flex-1 min-h-0 overflow-y-auto custom-scrollbar space-y-6">
                                 {moduleGroups.map((group, index) => (
                                     <div key={index} className="rounded-xl border border-surface-200 dark:border-surface-700 overflow-hidden" style={{ borderLeftColor: group.color, borderLeftWidth: '4px' }}>
                                         <div className="px-4 py-3 bg-surface-50 dark:bg-surface-800/80 border-b border-surface-200 dark:border-surface-700 flex justify-between items-center" style={{ backgroundColor: `${group.color}10` }}>
@@ -469,17 +462,17 @@ export default function UserEdit({ user, roles, jabatans, departemens, title, pe
                                     </div>
                                 )}
 
-                                <div className="pt-4 flex justify-end">
-                                    <button
-                                        type="submit"
-                                        disabled={processingPerm}
-                                        className="inline-flex items-center justify-center px-6 py-2.5 bg-slate-800 hover:bg-slate-900 dark:bg-brand-600 dark:hover:bg-brand-700 text-white rounded-xl text-sm font-semibold transition-colors disabled:opacity-50 shadow-sm"
-                                    >
-                                        {processingPerm ? 'Menyimpan...' : 'Simpan Permissions'}
-                                    </button>
-                                </div>
-                            </form>
-                        </div>
+                            </div>
+                            <div className="px-6 py-4 border-t border-surface-200 dark:border-slate-700 bg-surface-50/50 dark:bg-slate-800/50 flex justify-end shrink-0">
+                                <button
+                                    type="submit"
+                                    disabled={processingPerm}
+                                    className="inline-flex items-center justify-center px-5 py-2.5 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-sm font-semibold transition-colors disabled:opacity-50"
+                                >
+                                    {processingPerm ? 'Menyimpan...' : 'Simpan Permissions'}
+                                </button>
+                            </div>
+                        </form>
                     </div>
                 </div>
             </div>
