@@ -92,7 +92,7 @@ class HomeAQRController extends Controller
             'email' => 'required|email|max:100',
             'judul_kendala' => 'required|string|max:255',
             'detail_kendala' => 'required|string',
-            'lokasi_kendala' => 'required_if:pengirim,Warga Sekolah|nullable|string|max:250',
+            'lokasi_kendala' => 'required|string|max:250',
             'nis' => 'required_if:pengirim,Warga Sekolah|nullable|string|max:50',
             'nama_orangtua' => 'nullable|string|max:100',
             'kendala' => 'required_if:pengirim,Warga Sekolah|nullable|exists:aqr_options,id',
@@ -101,14 +101,12 @@ class HomeAQRController extends Controller
             'nama.required' => 'Nama lengkap harus diisi.',
             'no_hp.required' => 'Nomor HP harus diisi.',
             'email.required' => 'Email harus diisi.',
-            'lokasi_kendala.required_if' => 'Lokasi kendala harus diisi.',
+            'lokasi_kendala.required' => 'Unit / lokasi kendala harus dipilih.',
             'nis.required_if' => 'NIS harus diisi untuk Warga Sekolah.',
             'kendala.required_if' => 'Jenis kritik dan saran harus dipilih.',
         ]);
 
-        $lokasiKendala = $pengirim === 'Masyarakat Umum'
-            ? 'Umum'
-            : $validated['lokasi_kendala'];
+        $lokasiKendala = trim((string) $validated['lokasi_kendala']);
 
         $siswa = null;
         $siswaId = null;
@@ -134,6 +132,12 @@ class HomeAQRController extends Controller
         $adminUnit = null;
         $jenjang = null;
         $unit = '';
+
+        if ($pengirim === 'Masyarakat Umum') {
+            $unit = in_array($lokasiKendala, ['Cinere', 'Jagakarsa', 'Pamulang'], true)
+                ? $lokasiKendala
+                : '';
+        }
 
         if ($pengirim === 'Warga Sekolah' && $option) {
             $lokasiParts = explode(' ', trim($lokasiKendala));
