@@ -177,4 +177,19 @@ class User extends Authenticatable
 
         return $result;
     }
+
+    /**
+     * Memeriksa apakah pengguna adalah Kepala Departemen GA / Procurement
+     * yang membawahi seluruh Kepala Tata Usaha lintas unit.
+     */
+    public function isKadeptGa(): bool
+    {
+        if (!$this->hasRole('kadept')) {
+            return false;
+        }
+
+        $jabatan = mb_strtolower((string) $this->jabatan);
+
+        return str_contains($jabatan, 'general affair') || str_contains($jabatan, 'procurement');
+    }
 }

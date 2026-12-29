@@ -14,6 +14,7 @@ use App\Services\AqrAutoForwardService;
 use App\Services\AqrEscalationService;
 use App\Services\Audit\AuditTrailService;
 use App\Services\NotificationDispatcher;
+use App\Support\AqrTicketVisibility;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
@@ -73,49 +74,19 @@ class TiketController extends Controller
     public function index()
     {
         $user = Auth::user();
-        $unit = $user->unit;
 
         $data['title'] = 'Manajemen Tiket AQR';
-        $query = Tiket::with(['first_pic', 'pic', 'option', 'watchers.user', 'autoForwardedBy', 'latestEscalation.handledBy'])->latest();
+        $query = Tiket::with([
+            'first_pic:id,name',
+            'pic:id,name',
+            'option.departement:id,nama_dept',
+            'watchers:id,tiket_id,user_id',
+            'watchers.user:id,name',
+            'autoForwardedBy:id,name',
+            'latestEscalation.handledBy:id,name',
+        ])->latest();
 
-        if ($user->hasAnyRole(['super-admin', 'admin', 'humas']) || ($user->hasRole('kepala-tata-usaha') && $unit === 'BPS')) {
-            // Super Admin, Admin, Humas, dan KTU Pusat BPS (Kepala Departemen GA) dapat melihat seluruh tiket
-            $data['data'] = $query->get();
-        } elseif ($user->hasAnyRole(['kepala-sekolah', 'kepala-tata-usaha', 'kepala-psikolog'])) {
-            $kategoriPics = $this->getKategoriPicByRoles();
-            if ($unit !== 'BPS') {
-                $query->where('lokasi_sekolah', $unit);
-            }
-
-            if (!empty($kategoriPics)) {
-                $query->whereHas('option', function ($q) use ($kategoriPics) {
-                    $q->whereIn('kategori_pic', $kategoriPics);
-                });
-            }
-
-            // Hindari bypass lintas jenjang untuk Kepala Sekolah & Kepala Psikolog unit sekolah
-            // (KTU tetap menaungi 1 unit penuh lintas jenjang)
-            if (
-                $unit !== 'BPS'
-                && !$user->hasRole('kepala-tata-usaha')
-                && $user->hasAnyRole(['kepala-sekolah', 'kepala-psikolog'])
-                && !empty($user->jenjang)
-            ) {
-                $query->whereIn('jenjang', $this->resolveJenjangGroup($user->jenjang));
-            }
-
-            $data['data'] = $query->get();
-        } else {
-            $isBpsReviewer = $this->canReviewBpsEscalation($user);
-            $query->where(function ($q) use ($user, $isBpsReviewer) {
-                $q->where('pic_id', $user->id)
-                    ->orWhereHas('watchers', fn ($w) => $w->where('user_id', $user->id));
-                if ($isBpsReviewer) {
-                    $q->orWhere('is_escalated_bps', true);
-                }
-            });
-            $data['data'] = $query->get();
-        }
+        $data['data'] = AqrTicketVisibility::apply($query, $user)->get();
 
         return \Inertia\Inertia::render('AQR/tiket-index', [
             'tikets' => $data['data'],
@@ -184,6 +155,7 @@ class TiketController extends Controller
     public function show($id)
     {
         $tiket = Tiket::with($this->detailRelations())->findOrFail($id);
+        abort_unless(AqrTicketVisibility::canView($tiket, Auth::user()), 403, 'Anda tidak memiliki akses ke tiket departemen ini.');
 
         return \Inertia\Inertia::render('AQR/tiket-edit', $this->buildTicketEditPayload($tiket));
     }
@@ -191,6 +163,7 @@ class TiketController extends Controller
     public function edit($id)
     {
         $tiket = Tiket::with($this->detailRelations())->findOrFail($id);
+        abort_unless(AqrTicketVisibility::canView($tiket, Auth::user()), 403, 'Anda tidak memiliki akses ke tiket departemen ini.');
 
         return \Inertia\Inertia::render('AQR/tiket-edit', $this->buildTicketEditPayload($tiket));
     }
@@ -198,6 +171,7 @@ class TiketController extends Controller
     public function update(Request $request, $id)
     {
         $tiket = Tiket::findOrFail($id);
+        abort_unless(AqrTicketVisibility::canView($tiket, Auth::user()), 403, 'Anda tidak memiliki akses ke tiket departemen ini.');
         $dispatcher = app(NotificationDispatcher::class);
 
         // Handle forward action

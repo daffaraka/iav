@@ -3,6 +3,7 @@
 namespace Tests\Feature\AQR;
 
 use App\Models\AqrOption;
+use App\Models\Departement;
 use App\Models\Tiket;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -367,39 +368,169 @@ class AqrSchemeMatrixTest extends TestCase
             );
     }
 
-    public function test_bps_ktu_ga_head_sees_all_tickets_across_units_and_categories(): void
+    public function test_bps_ga_kadept_sees_all_kepala_tu_tickets_but_not_psikolog(): void
     {
-        $ktuRole = Role::firstOrCreate(['name' => 'kepala-tata-usaha', 'guard_name' => 'web']);
-        $ktuBps = $this->createEmployee('BPS', 'BPS', 'Kepala Departemen Procurement & General Affair', $ktuRole);
+        $kadeptRole = Role::firstOrCreate(['name' => 'kadept', 'guard_name' => 'web']);
+        $staffRole = Role::firstOrCreate(['name' => 'staff', 'guard_name' => 'web']);
 
-        $optTu = $this->createOption('Uji GA TU', 'Kepala TU');
-        $optKepsek = $this->createOption('Uji GA Kepsek', 'Kepala Sekolah');
-        $optPsi = $this->createOption('Uji GA Psi', 'Psikolog');
+        $gaKadept = $this->createEmployee('BPS', 'BPS', 'Kepala Departemen Procurement & General Affair', $kadeptRole, [
+            'departemen' => 'Operasional',
+        ]);
+        $gaKadept->assignRole($staffRole);
+        $finOwner = $this->createEmployee('BPS', 'BPS', 'Koord. Bid Keuangan', $staffRole, [
+            'departemen' => 'Keuangan',
+        ]);
 
-        $beforeTotal = Tiket::count();
+        $gaDept = Departement::create([
+            'nama_dept' => 'Uji Dept GA ' . uniqid(),
+            'deskripsi_dept' => 'GA',
+            'koor_id' => $gaKadept->id,
+        ]);
+        $finDept = Departement::create([
+            'nama_dept' => 'Uji Dept Keuangan ' . uniqid(),
+            'deskripsi_dept' => 'Keuangan',
+            'koor_id' => $finOwner->id,
+        ]);
+        $gaKadept->update(['dept_id' => $gaDept->id]);
 
-        $t1 = $this->createTicket(['option_id' => $optTu->id, 'lokasi_sekolah' => 'Cinere', 'jenjang' => 'SMP', 'status' => 'New']);
-        $t2 = $this->createTicket(['option_id' => $optKepsek->id, 'lokasi_sekolah' => 'Jagakarsa', 'jenjang' => 'SD', 'status' => 'New']);
-        $t3 = $this->createTicket(['option_id' => $optPsi->id, 'lokasi_sekolah' => 'Pamulang', 'jenjang' => 'KB-TK', 'status' => 'New']);
+        $optGa = $this->createOption('Uji GA Opsi', 'Kepala TU', ['departement_id' => $gaDept->id]);
+        $optFin = $this->createOption('Uji Fin Opsi', 'Kepala TU', ['departement_id' => $finDept->id]);
+        $optPsi = $this->createOption('Uji Psi Opsi', 'Psikolog', ['departement_id' => null]);
 
-        $this->actingAs($ktuBps)
+        $beforeTuCount = Tiket::whereHas('option', fn ($q) => $q->where('kategori_pic', 'Kepala TU'))->count();
+
+        $tGa = $this->createTicket(['option_id' => $optGa->id, 'lokasi_sekolah' => 'Cinere', 'jenjang' => 'SMP', 'status' => 'New']);
+        $tFin = $this->createTicket(['option_id' => $optFin->id, 'lokasi_sekolah' => 'Jagakarsa', 'jenjang' => 'SD', 'status' => 'New']);
+        $tPsi = $this->createTicket(['option_id' => $optPsi->id, 'lokasi_sekolah' => 'Pamulang', 'jenjang' => 'KB-TK', 'status' => 'New']);
+
+        // Kadept GA membawahi seluruh Kepala TU lintas unit
+        $this->actingAs($gaKadept)
             ->get('/dashboard/aqr')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('AQR/dashboard-aqr')
-                ->where('stats.total', $beforeTotal + 3)
+                ->where('stats.total', $beforeTuCount + 2)
+                ->where('canSeeNewTickets', true)
             );
 
-        $this->actingAs($ktuBps)
+        $this->actingAs($gaKadept)
             ->get('/dashboard/aqr/tiket')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('AQR/tiket-index')
-                ->where('tikets', function ($tikets) use ($t1, $t2, $t3) {
+                ->where('tikets', function ($tikets) use ($tGa, $tFin, $tPsi) {
                     $ids = collect($tikets)->pluck('id');
-                    return $ids->contains($t1->id) && $ids->contains($t2->id) && $ids->contains($t3->id);
+                    return $ids->contains($tGa->id) && $ids->contains($tFin->id) && !$ids->contains($tPsi->id);
                 })
             );
+
+        // Psikolog / Bullying tetap wajib 403; seluruh tiket Kepala TU boleh dibuka
+        $this->actingAs($gaKadept)->get("/dashboard/aqr/tiket/{$tFin->id}")->assertOk();
+        $this->actingAs($gaKadept)->get("/dashboard/aqr/tiket/{$tGa->id}")->assertOk();
+        $this->actingAs($gaKadept)->get("/dashboard/aqr/tiket/{$tPsi->id}")->assertForbidden();
+    }
+
+    public function test_humas_only_sees_masyarakat_umum_on_index_and_show(): void
+    {
+        $humasRole = Role::firstOrCreate(['name' => 'humas', 'guard_name' => 'web']);
+        $humas = $this->createEmployee('Cinere', 'SMA', 'Staf Humas', $humasRole);
+        $opt = $this->createOption('Uji Humas Filter', 'Kepala TU');
+
+        $tPublic = $this->createTicket(['option_id' => $opt->id, 'pengirim' => 'Masyarakat Umum', 'lokasi_sekolah' => '', 'status' => 'New']);
+        $tWarga = $this->createTicket(['option_id' => $opt->id, 'pengirim' => 'Warga Sekolah', 'lokasi_sekolah' => 'Cinere', 'status' => 'New']);
+
+        $this->actingAs($humas)
+            ->get('/dashboard/aqr/tiket')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('AQR/tiket-index')
+                ->where('tikets', function ($tikets) use ($tPublic, $tWarga) {
+                    $ids = collect($tikets)->pluck('id');
+                    return $ids->contains($tPublic->id) && !$ids->contains($tWarga->id);
+                })
+            );
+
+        $this->actingAs($humas)->get("/dashboard/aqr/tiket/{$tPublic->id}")->assertOk();
+        $this->actingAs($humas)->get("/dashboard/aqr/tiket/{$tWarga->id}")->assertForbidden();
+    }
+
+    public function test_bps_multi_dept_coordinator_sees_all_managed_departments_only(): void
+    {
+        $koorRole = Role::firstOrCreate(['name' => 'koordinator', 'guard_name' => 'web']);
+        $koor = $this->createEmployee('BPS', 'BPS', 'Koord. Bid IT & SDM', $koorRole, ['departemen' => 'SDM']);
+
+        $itDept = Departement::create(['nama_dept' => 'Uji Koor IT ' . uniqid(), 'deskripsi_dept' => 'IT', 'koor_id' => $koor->id]);
+        $sdmDept = Departement::create(['nama_dept' => 'Uji Koor SDM ' . uniqid(), 'deskripsi_dept' => 'SDM', 'koor_id' => $koor->id]);
+        $otherKoor = $this->createEmployee('BPS', 'BPS', 'Koord. Bid Keuangan', $koorRole, ['departemen' => 'Keuangan']);
+        $finDept = Departement::create(['nama_dept' => 'Uji Koor Fin ' . uniqid(), 'deskripsi_dept' => 'Keuangan', 'koor_id' => $otherKoor->id]);
+
+        $koor->update(['dept_id' => $sdmDept->id]);
+
+        $optIt = $this->createOption('Uji WiFi', 'Kepala TU', ['departement_id' => $itDept->id]);
+        $optSdm = $this->createOption('Uji SDM', 'Kepala Sekolah', ['departement_id' => $sdmDept->id]);
+        $optFin = $this->createOption('Uji SPP', 'Kepala TU', ['departement_id' => $finDept->id]);
+
+        $tIt = $this->createTicket(['option_id' => $optIt->id, 'lokasi_sekolah' => 'Cinere', 'jenjang' => 'SD']);
+        $tSdm = $this->createTicket(['option_id' => $optSdm->id, 'lokasi_sekolah' => 'Jagakarsa', 'jenjang' => 'SMP']);
+        $tFin = $this->createTicket(['option_id' => $optFin->id, 'lokasi_sekolah' => 'Pamulang', 'jenjang' => 'SMA']);
+
+        $this->actingAs($koor)
+            ->get('/dashboard/aqr/tiket')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('AQR/tiket-index')
+                ->where('tikets', function ($tikets) use ($tIt, $tSdm, $tFin) {
+                    $ids = collect($tikets)->pluck('id');
+                    return $ids->contains($tIt->id) && $ids->contains($tSdm->id) && !$ids->contains($tFin->id);
+                })
+            );
+
+        $this->actingAs($koor)->get("/dashboard/aqr/tiket/{$tFin->id}")->assertForbidden();
+    }
+
+    public function test_direktur_sees_all_tickets_across_departments_and_units(): void
+    {
+        $direkturRole = Role::firstOrCreate(['name' => 'direktur', 'guard_name' => 'web']);
+        $direktur = $this->createEmployee('BPS', 'BPS', 'Ketua Yayasan', $direkturRole, ['departemen' => 'Yayasan']);
+
+        $gaDept = Departement::create(['nama_dept' => 'Uji Dir GA ' . uniqid(), 'deskripsi_dept' => 'GA', 'koor_id' => $direktur->id]);
+        $optGa = $this->createOption('Uji Dir Opsi GA', 'Kepala TU', ['departement_id' => $gaDept->id]);
+        $optPsi = $this->createOption('Uji Dir Opsi Psi', 'Psikolog', ['departement_id' => null]);
+
+        $tGa = $this->createTicket(['option_id' => $optGa->id, 'lokasi_sekolah' => 'Cinere']);
+        $tPsi = $this->createTicket(['option_id' => $optPsi->id, 'lokasi_sekolah' => 'Jagakarsa']);
+
+        $this->actingAs($direktur)
+            ->get('/dashboard/aqr/tiket')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('AQR/tiket-index')
+                ->where('tikets', function ($tikets) use ($tGa, $tPsi) {
+                    $ids = collect($tikets)->pluck('id');
+                    return $ids->contains($tGa->id) && $ids->contains($tPsi->id);
+                })
+            );
+    }
+
+    public function test_only_super_admin_can_access_user_and_role_routes(): void
+    {
+        $superRole = Role::firstOrCreate(['name' => 'super-admin', 'guard_name' => 'web']);
+        $direkturRole = Role::firstOrCreate(['name' => 'direktur', 'guard_name' => 'web']);
+        $koorRole = Role::firstOrCreate(['name' => 'koordinator', 'guard_name' => 'web']);
+        $humasRole = Role::firstOrCreate(['name' => 'humas', 'guard_name' => 'web']);
+
+        $super = $this->createEmployee('BPS', 'BPS', 'Admin', $superRole);
+        $direktur = $this->createEmployee('BPS', 'BPS', 'Ketua Yayasan', $direkturRole);
+        $koor = $this->createEmployee('BPS', 'BPS', 'Koordinator', $koorRole);
+        $humas = $this->createEmployee('Cinere', 'SMA', 'Humas', $humasRole);
+
+        $this->actingAs($super)->get('/user')->assertOk();
+        $this->actingAs($super)->get('/role')->assertOk();
+
+        foreach ([$direktur, $koor, $humas] as $nonAdmin) {
+            $this->actingAs($nonAdmin)->get('/user')->assertForbidden();
+            $this->actingAs($nonAdmin)->get('/role')->assertForbidden();
+        }
     }
 
     public function test_kepala_sekolah_isolated_by_jenjang_and_kb_tk_grouped(): void

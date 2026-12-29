@@ -46,6 +46,7 @@ export default function Dashboard({
     listPsikolog = [],
     userRoles = [],
     isAdmin = false,
+    canSeeNewTickets: canSeeNewTicketsProp = null,
     filters = { sumber: 'semua', periode: 'all' }
 }) {
     const { isDarkMode } = useTheme();
@@ -68,9 +69,10 @@ export default function Dashboard({
     const periodLabel = getPeriodLabel(filters?.periode);
 
     const canSeeNewTickets = useMemo(() => {
+        if (typeof canSeeNewTicketsProp === 'boolean') return canSeeNewTicketsProp;
         if (!Array.isArray(userRoles)) return false;
         return userRoles.some((role) => ALLOWED_NEW_TICKET_ROLES.includes(role));
-    }, [userRoles]);
+    }, [canSeeNewTicketsProp, userRoles]);
 
     const hasBarData = useMemo(() => hasBarSeriesData(barChartData), [barChartData]);
     const hasStatusData = useMemo(() => hasPieSeriesData(pieChartData), [pieChartData]);

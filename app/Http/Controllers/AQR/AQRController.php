@@ -5,9 +5,8 @@ namespace App\Http\Controllers\AQR;
 use App\Models\User;
 use App\Models\Tiket;
 use App\Models\TiketEscalation;
-use App\Services\AqrEscalationService;
+use App\Support\AqrTicketVisibility;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Schema;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Auth;
 
@@ -16,9 +15,7 @@ class AQRController extends Controller
     public function index(Request $request)
     {
         $user = Auth::user();
-        $unit = $user->unit;
-        $jenjang = $user->jenjang;
-        $isAdmin = $user->hasRole(['super-admin', 'admin']);
+        $isAdmin = AqrTicketVisibility::isFullAccess($user);
 
         $allowedSumber = ['semua', 'Warga Sekolah', 'Masyarakat Umum'];
         $sumberInput = (string) $request->query('sumber', 'semua');
@@ -28,59 +25,11 @@ class AQRController extends Controller
         $periodeInput = (string) $request->query('periode', 'all');
         $periode = in_array($periodeInput, $allowedPeriode, true) ? $periodeInput : 'all';
 
-        // Bangun base query sesuai akses role agar KPI, daftar tiket, dan seluruh chart sinkron
-        $baseQuery = Tiket::query();
+        // Bangun base query sesuai akses RBAC & departemen agar KPI, daftar tiket, dan seluruh chart sinkron
+        $baseQuery = AqrTicketVisibility::apply(Tiket::query(), $user, humasPublicOnly: true);
 
-        if ($user->hasAnyRole(['super-admin', 'humas'])) {
-            if ($isAdmin) {
-                if ($sumber !== 'semua') {
-                    $baseQuery->where('pengirim', $sumber);
-                }
-            } else {
-                $baseQuery->where('pengirim', 'Masyarakat Umum');
-            }
-        } elseif ($user->hasAnyRole(['kepala-tata-usaha', 'kepala-sekolah', 'kepala-psikolog', 'psikolog'])) {
-            if ($user->hasRole('kepala-tata-usaha')) {
-                // KTU pusat (unit BPS / Kepala Departemen GA) dapat melihat seluruh tiket lintas unit & kategori
-                if ($unit !== 'BPS') {
-                    $baseQuery->whereHas('option', function ($query) {
-                        $query->where('kategori_pic', 'Kepala TU');
-                    })->where('lokasi_sekolah', $unit);
-                }
-            } elseif ($user->hasRole('kepala-sekolah')) {
-                $baseQuery->whereHas('option', function ($query) {
-                    $query->where('kategori_pic', 'Kepala Sekolah');
-                })->where('lokasi_sekolah', $unit);
-
-                if (!empty($jenjang)) {
-                    $baseQuery->whereIn('jenjang', $this->resolveJenjangGroup($jenjang));
-                }
-            } elseif ($user->hasRole('kepala-psikolog') || $user->hasRole('psikolog')) {
-                $baseQuery->whereHas('option', function ($query) {
-                    $query->where('kategori_pic', 'Psikolog');
-                });
-
-                if ($unit !== 'BPS') {
-                    $baseQuery->where('lokasi_sekolah', $unit);
-                    if (!empty($jenjang)) {
-                        $baseQuery->whereIn('jenjang', $this->resolveJenjangGroup($jenjang));
-                    }
-                }
-            }
-        } else {
-            $isBpsReviewer = $user->can('aqr.escalation.review')
-                || in_array($user->email, AqrEscalationService::DEFAULT_BPS_EMAILS, true);
-
-            if ($isBpsReviewer) {
-                $baseQuery->where(function ($q) use ($unit, $user) {
-                    $q->where('is_escalated_bps', true)
-                        ->orWhere(function ($sub) use ($unit, $user) {
-                            $sub->where('lokasi_sekolah', $unit)->where('pic_id', $user->id);
-                        });
-                });
-            } else {
-                $baseQuery->where('lokasi_sekolah', $unit)->where('pic_id', $user->id);
-            }
+        if ($isAdmin && $sumber !== 'semua') {
+            $baseQuery->where('pengirim', $sumber);
         }
 
         // Terapkan filter periode ke baseQuery agar KPI, kolom tiket, dan semua chart sebanding
@@ -98,9 +47,14 @@ class AQRController extends Controller
                 break;
         }
 
-        $tiketNew = (clone $baseQuery)->where('status', 'New')->count();
-        $tiketProses = (clone $baseQuery)->where('status', 'Proses')->count();
-        $tiketClosed = (clone $baseQuery)->where('status', 'Selesai')->count();
+        $statusCounts = (clone $baseQuery)
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $tiketNew = (int) ($statusCounts['New'] ?? 0);
+        $tiketProses = (int) ($statusCounts['Proses'] ?? 0);
+        $tiketClosed = (int) ($statusCounts['Selesai'] ?? 0);
         $totalTiket = $tiketNew + $tiketProses + $tiketClosed;
 
         $latestTiket = (clone $baseQuery)->with('option')->where('status', 'New')->latest()->limit(5)->get();
@@ -115,7 +69,27 @@ class AQRController extends Controller
         ];
 
         // Bar Chart Data - Weekly by Location (sinkron dengan baseQuery & filter periode)
-        $tickets = (clone $baseQuery)->orderBy('created_at')->get();
+        $ticketRows = (clone $baseQuery)
+            ->toBase()
+            ->select(['lokasi_kendala', 'created_at'])
+            ->orderBy('created_at')
+            ->get();
+
+        $countsByLocationWeek = [];
+        $seenWeeks = [];
+        $locations = [];
+
+        foreach ($ticketRows as $row) {
+            $week = \Carbon\Carbon::parse($row->created_at)->weekOfYear;
+            $locationKey = $row->lokasi_kendala ?? '';
+
+            $seenWeeks[$week] = true;
+            if (! array_key_exists($locationKey, $locations)) {
+                $locations[$locationKey] = $row->lokasi_kendala;
+            }
+            $countsByLocationWeek[$locationKey][$week] = ($countsByLocationWeek[$locationKey][$week] ?? 0) + 1;
+        }
+
         if ($periode === '4_weeks') {
             $anchor = \Carbon\Carbon::now();
             $weekLabels = [];
@@ -123,14 +97,8 @@ class AQRController extends Controller
                 $weekLabels[] = (clone $anchor)->subWeeks($i)->weekOfYear;
             }
             $weekLabels = array_values(array_unique($weekLabels));
-        } elseif ($tickets->isNotEmpty()) {
-            $weekLabels = $tickets
-                ->map(fn($t) => \Carbon\Carbon::parse($t->created_at)->weekOfYear)
-                ->unique()
-                ->values()
-                ->take(-8)
-                ->values()
-                ->toArray();
+        } elseif ($seenWeeks !== []) {
+            $weekLabels = array_slice(array_keys($seenWeeks), -8);
         } else {
             $now = \Carbon\Carbon::now();
             $weekLabels = [];
@@ -140,20 +108,14 @@ class AQRController extends Controller
         }
 
         $barChartData = [];
-        $locations = $tickets->pluck('lokasi_kendala')->unique()->values();
-
-        foreach ($locations as $location) {
+        foreach ($locations as $locationKey => $locationLabel) {
             $data = [];
             foreach ($weekLabels as $week) {
-                $count = $tickets->filter(function ($ticket) use ($location, $week) {
-                    return $ticket->lokasi_kendala === $location &&
-                           \Carbon\Carbon::parse($ticket->created_at)->weekOfYear === $week;
-                })->count();
-                $data[] = $count;
+                $data[] = $countsByLocationWeek[$locationKey][$week] ?? 0;
             }
             $barChartData[] = [
-                'name' => $location ?: 'Tidak Diketahui',
-                'data' => $data
+                'name' => $locationLabel ?: 'Tidak Diketahui',
+                'data' => $data,
             ];
         }
 
@@ -172,9 +134,7 @@ class AQRController extends Controller
             ->map(fn($item) => ['name' => $item->pengirim ?: 'Tidak Diketahui', 'y' => (int) $item->total_pengirim])
             ->toArray();
 
-        $escalatedPendingCount = Schema::hasTable('tiket_escalations')
-            ? TiketEscalation::whereIn('status', TiketEscalation::ACTIVE_STATUSES)->count()
-            : 0;
+        $escalatedPendingCount = TiketEscalation::whereIn('status', TiketEscalation::ACTIVE_STATUSES)->count();
 
         return \Inertia\Inertia::render('AQR/dashboard-aqr', [
             'stats' => [
@@ -192,11 +152,22 @@ class AQRController extends Controller
             'weekLabels' => $weekLabels,
             'lokasiChartData' => $lokasiChartData,
             'typePengirimChart' => $typePengirimChart,
-            'listPsikolog' => User::whereHas('roles', function ($q) {
-                $q->whereIn('name', ['psikolog', 'kepala-psikolog']);
-            })->get(),
+            'listPsikolog' => User::select(['id', 'name', 'unit', 'jabatan', 'departemen'])
+                ->whereHas('roles', function ($q) {
+                    $q->whereIn('name', ['psikolog', 'kepala-psikolog']);
+                })->get(),
             'userRoles' => $user->getRoleNames(),
             'isAdmin' => $isAdmin,
+            'canSeeNewTickets' => $user->hasAnyRole([
+                'super-admin',
+                'admin',
+                'direktur',
+                'kepala-tata-usaha',
+                'kepala-psikolog',
+                'psikolog',
+                'humas',
+                'kepala-sekolah',
+            ]) || $user->isKadeptGa(),
             'filters' => [
                 'sumber' => $sumber,
                 'periode' => $periode,
