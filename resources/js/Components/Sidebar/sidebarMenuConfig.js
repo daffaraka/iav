@@ -33,6 +33,7 @@ export const SIDEBAR_MENU_GROUPS = [
                 title: 'Manajemen User',
                 href: '/user',
                 icon: 'ph-duotone ph-users',
+                roles: ['super-admin'],
             },
             {
                 id: 'master-hris-sync',
@@ -48,6 +49,7 @@ export const SIDEBAR_MENU_GROUPS = [
                 title: 'Manajemen Roles',
                 href: '/role',
                 icon: 'ph-duotone ph-shield-check',
+                roles: ['super-admin'],
             },
             {
                 id: 'master-avicenna-way',

@@ -41,6 +41,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
 
+    Route::middleware(['role:super-admin'])->group(function () {
+        Route::resource('user', UserController::class);
+        Route::resource('role', RoleController::class);
+    });
+
     Route::middleware(['role:super-admin|humas|direktur|koordinator'])->group(function () {
         Route::resource('master-guru', MasterGuruController::class);
         Route::resource('master-kelas', MasterKelasController::class);
@@ -51,10 +56,8 @@ Route::middleware('auth')->group(function () {
         Route::resource('lowongan-pekerjaan', LowonganPekerjaanController::class);
         Route::resource('lowongan-apply', LowonganApplyController::class);
         Route::resource('lowongan-progress', LowonganProgressController::class);
-        Route::resource('user', UserController::class);
         Route::resource('aqr-option', AqrOptionController::class);
         Route::resource('topik-permasalahan', TopikPermasalahanController::class);
-        Route::resource('role', RoleController::class);
         Route::resource('featured-question', FeaturedQuestionController::class);
         Route::post('featured-question/promote/{tiket}', [FeaturedQuestionController::class, 'promoteFromTiket'])->name('featured-question.promote');
 
@@ -154,6 +157,7 @@ Route::middleware('auth')->group(function () {
     // === Built-in Notifications & Preferences (Inertia Web Routes) ===
     Route::prefix('notifications')->name('notifications.')->group(function () {
         Route::get('/', [\App\Http\Controllers\NewMigration\NotificationController::class, 'index'])->name('index');
+        Route::get('/summary', [\App\Http\Controllers\NewMigration\NotificationController::class, 'summary'])->name('summary');
         Route::post('/read-all', [\App\Http\Controllers\NewMigration\NotificationController::class, 'markAllAsRead'])->name('read-all');
         Route::post('/{id}/read', [\App\Http\Controllers\NewMigration\NotificationController::class, 'markAsRead'])->name('read');
         Route::delete('/read', [\App\Http\Controllers\NewMigration\NotificationController::class, 'destroyRead'])->name('destroy-read');
