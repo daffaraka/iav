@@ -43,10 +43,11 @@ function MeasurementSideCard({ measurement }) {
     );
 }
 
-export default function Edit({ aqrOption, measurement }) {
+export default function Edit({ aqrOption, measurement, departements = [] }) {
     const { data, setData, put, processing, errors } = useForm({
         nama_option: aqrOption.nama_option || '',
         kategori_pic: aqrOption.kategori_pic || '',
+        departement_id: aqrOption.departement_id ?? '',
         is_aktif: aqrOption.is_aktif === 1 || aqrOption.is_aktif === true,
         base_urgency_weight: aqrOption.base_urgency_weight ?? 0,
         jenjang_fokus: aqrOption.jenjang_fokus || 'SD,SMP,SMA',
@@ -116,17 +117,35 @@ export default function Edit({ aqrOption, measurement }) {
                             </div>
 
                             <div>
-                                <label htmlFor="jenjang_fokus" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                                    Fokus Jenjang Sekolah
+                                <label htmlFor="departement_id" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                                    Departemen BPS (Visibilitas AQR)
                                 </label>
-                                <input
-                                    type="text"
-                                    id="jenjang_fokus"
-                                    value={data.jenjang_fokus}
-                                    onChange={(e) => setData('jenjang_fokus', e.target.value)}
+                                <select
+                                    id="departement_id"
+                                    value={data.departement_id}
+                                    onChange={(e) => setData('departement_id', e.target.value)}
                                     className="w-full px-4 py-2.5 rounded-lg border border-surface-200 dark:border-slate-600 bg-white dark:bg-surface-900 text-slate-800 dark:text-white text-sm"
-                                />
+                                >
+                                    <option value="">— Eksklusif PIC (tanpa departemen BPS) —</option>
+                                    {(departements || []).map((dept) => (
+                                        <option key={dept.id} value={dept.id}>{dept.nama_dept}</option>
+                                    ))}
+                                </select>
+                                {errors.departement_id && <p className="mt-1 text-sm text-red-500">{errors.departement_id}</p>}
                             </div>
+                        </div>
+
+                        <div>
+                            <label htmlFor="jenjang_fokus" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                                Fokus Jenjang Sekolah
+                            </label>
+                            <input
+                                type="text"
+                                id="jenjang_fokus"
+                                value={data.jenjang_fokus}
+                                onChange={(e) => setData('jenjang_fokus', e.target.value)}
+                                className="w-full px-4 py-2.5 rounded-lg border border-surface-200 dark:border-slate-600 bg-white dark:bg-surface-900 text-slate-800 dark:text-white text-sm"
+                            />
                         </div>
 
                         {SHOW_ML_URGENCY_UI && (

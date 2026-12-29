@@ -6,6 +6,7 @@ use App\Traits\AuditableModel;
 
 use App\Services\AqrUrgencyMeasurementService;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class AqrOption extends Model
@@ -72,6 +73,7 @@ class AqrOption extends Model
     protected $fillable = [
         'nama_option',
         'kategori_pic',
+        'departement_id',
         'is_aktif',
         'base_urgency_weight',
         'urgency_score',
@@ -86,6 +88,11 @@ class AqrOption extends Model
         'urgency_score' => 'float',
         'last_measured_at' => 'datetime',
     ];
+
+    public function departement(): BelongsTo
+    {
+        return $this->belongsTo(Departement::class, 'departement_id');
+    }
 
     public function tikets(): HasMany
     {

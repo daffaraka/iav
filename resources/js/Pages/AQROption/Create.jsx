@@ -7,7 +7,7 @@ const PIC_OPTIONS = ['Kepala Sekolah', 'Kepala TU', 'Psikolog', 'IT', 'HRD', 'Fi
 
 const SHOW_ML_URGENCY_UI = true;
 
-function CreateOptionFields({ data, setData, errors }) {
+function CreateOptionFields({ data, setData, errors, departements }) {
     return (
         <>
             <div>
@@ -45,18 +45,36 @@ function CreateOptionFields({ data, setData, errors }) {
                 </div>
 
                 <div>
-                    <label htmlFor="jenjang_fokus" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                        Fokus Jenjang Sekolah
+                    <label htmlFor="departement_id" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                        Departemen BPS (Visibilitas AQR)
                     </label>
-                    <input
-                        type="text"
-                        id="jenjang_fokus"
-                        value={data.jenjang_fokus}
-                        onChange={(e) => setData('jenjang_fokus', e.target.value)}
-                        className="w-full px-4 py-2.5 rounded-lg border border-surface-200 dark:border-slate-600 bg-white dark:bg-surface-900 text-slate-800 dark:text-white text-sm"
-                        placeholder="SD,SMP,SMA"
-                    />
+                    <select
+                        id="departement_id"
+                        value={data.departement_id}
+                        onChange={(e) => setData('departement_id', e.target.value)}
+                        className={`w-full px-4 py-2.5 rounded-lg border ${errors.departement_id ? 'border-red-500' : 'border-surface-200 dark:border-slate-600'} bg-white dark:bg-surface-900 text-slate-800 dark:text-white text-sm`}
+                    >
+                        <option value="">— Eksklusif PIC (tanpa departemen BPS) —</option>
+                        {(departements || []).map((dept) => (
+                            <option key={dept.id} value={dept.id}>{dept.nama_dept}</option>
+                        ))}
+                    </select>
+                    {errors.departement_id && <p className="mt-1 text-sm text-red-500">{errors.departement_id}</p>}
                 </div>
+            </div>
+
+            <div>
+                <label htmlFor="jenjang_fokus" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    Fokus Jenjang Sekolah
+                </label>
+                <input
+                    type="text"
+                    id="jenjang_fokus"
+                    value={data.jenjang_fokus}
+                    onChange={(e) => setData('jenjang_fokus', e.target.value)}
+                    className="w-full px-4 py-2.5 rounded-lg border border-surface-200 dark:border-slate-600 bg-white dark:bg-surface-900 text-slate-800 dark:text-white text-sm"
+                    placeholder="SD,SMP,SMA"
+                />
             </div>
 
             {SHOW_ML_URGENCY_UI && (
@@ -87,10 +105,11 @@ function CreateOptionFields({ data, setData, errors }) {
     );
 }
 
-export default function Create() {
+export default function Create({ departements = [] }) {
     const { data, setData, post, processing, errors } = useForm({
         nama_option: '',
         kategori_pic: '',
+        departement_id: '',
         base_urgency_weight: '',
         jenjang_fokus: 'SD,SMP,SMA',
     });
@@ -124,7 +143,7 @@ export default function Create() {
 
             <div className="bg-white dark:bg-surface-800 rounded-xl border border-surface-200 dark:border-slate-700 shadow-soft p-4 sm:p-6">
                 <form onSubmit={submit} className="space-y-5 max-w-2xl">
-                    <CreateOptionFields data={data} setData={setData} errors={errors} />
+                    <CreateOptionFields data={data} setData={setData} errors={errors} departements={departements} />
                     <div className="pt-2 flex items-center justify-end">
                         <button
                             type="submit"

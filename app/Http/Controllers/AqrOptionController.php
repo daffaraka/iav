@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AqrOption;
+use App\Models\Departement;
 use App\Services\AqrUrgencyMeasurementService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -28,6 +29,7 @@ class AqrOptionController extends Controller
     {
         return Inertia::render('AQROption/Create', [
             'urgencyScales' => AqrOption::URGENCY_LEVELS,
+            'departements' => Departement::orderBy('nama_dept')->get(['id', 'nama_dept']),
         ]);
     }
 
@@ -36,6 +38,7 @@ class AqrOptionController extends Controller
         $validated = $request->validate([
             'nama_option' => 'required|string|max:255',
             'kategori_pic' => 'required|string|max:100',
+            'departement_id' => 'nullable|exists:departements,id',
             'is_aktif' => 'nullable|boolean',
             'base_urgency_weight' => 'nullable|numeric|between:-1,1',
             'jenjang_fokus' => 'nullable|string|max:50',
@@ -50,6 +53,7 @@ class AqrOptionController extends Controller
         $option = AqrOption::create([
             'nama_option' => $validated['nama_option'],
             'kategori_pic' => $validated['kategori_pic'],
+            'departement_id' => $validated['departement_id'] ?? null,
             'is_aktif' => $validated['is_aktif'] ?? true,
             'base_urgency_weight' => $baseWeight,
             'urgency_score' => $baseWeight,
@@ -69,6 +73,7 @@ class AqrOptionController extends Controller
             'aqrOption' => $aqrOption,
             'measurement' => $aqrOption->measureUrgency(),
             'urgencyScales' => AqrOption::URGENCY_LEVELS,
+            'departements' => Departement::orderBy('nama_dept')->get(['id', 'nama_dept']),
         ]);
     }
 
@@ -77,6 +82,7 @@ class AqrOptionController extends Controller
         $validated = $request->validate([
             'nama_option' => 'required|string|max:255',
             'kategori_pic' => 'required|string|max:100',
+            'departement_id' => 'nullable|exists:departements,id',
             'is_aktif' => 'nullable|boolean',
             'base_urgency_weight' => 'nullable|numeric|between:-1,1',
             'jenjang_fokus' => 'nullable|string|max:50',
@@ -89,6 +95,7 @@ class AqrOptionController extends Controller
         $aqrOption->update([
             'nama_option' => $validated['nama_option'],
             'kategori_pic' => $validated['kategori_pic'],
+            'departement_id' => $validated['departement_id'] ?? null,
             'is_aktif' => $validated['is_aktif'] ?? $aqrOption->is_aktif,
             'base_urgency_weight' => $baseWeight,
             'jenjang_fokus' => $validated['jenjang_fokus'] ?: ($aqrOption->jenjang_fokus ?: 'SD,SMP,SMA'),

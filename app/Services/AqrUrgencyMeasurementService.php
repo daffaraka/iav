@@ -34,7 +34,7 @@ class AqrUrgencyMeasurementService
     public function measureAllOptions(array $jenjangFilter = AqrOption::JENJANG_SD_SMA, bool $onlyActive = false): array
     {
         $normalizedJenjang = $this->normalizeJenjangFilter($jenjangFilter);
-        $query = AqrOption::orderBy('id');
+        $query = AqrOption::with('departement:id,nama_dept')->orderBy('id');
         if ($onlyActive) {
             $query->where('is_aktif', true);
         }
@@ -516,6 +516,8 @@ class AqrUrgencyMeasurementService
             'id' => $option->id,
             'nama_option' => $option->nama_option,
             'kategori_pic' => $option->kategori_pic,
+            'departement_id' => $option->departement_id,
+            'departement_name' => $option->departement?->nama_dept,
             'is_aktif' => (bool) $option->is_aktif,
             'jenjang_fokus' => $option->jenjang_fokus ?: 'SD,SMP,SMA',
             'dominant_jenjang' => $dominantJenjang,

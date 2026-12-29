@@ -39,6 +39,25 @@ function buildAqrOptionColumns(onDelete) {
             },
         },
         {
+            accessorKey: 'departement_name',
+            header: 'Departemen BPS',
+            cell: (info) => {
+                const val = info.getValue();
+                if (!val) {
+                    return (
+                        <span className="inline-flex px-2 py-0.5 rounded-md text-xs font-medium border border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300">
+                            Eksklusif PIC (Psikolog)
+                        </span>
+                    );
+                }
+                return (
+                    <span className="inline-flex px-2.5 py-1 rounded-md text-xs font-medium border border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300">
+                        {val}
+                    </span>
+                );
+            },
+        },
+        {
             id: 'tiket_sd_sma',
             header: 'Tiket SD–SMA',
             accessorFn: (row) => row.ticket_stats?.total_sd_sma ?? 0,
