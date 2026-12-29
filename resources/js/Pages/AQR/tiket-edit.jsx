@@ -574,7 +574,7 @@ export default function TiketEdit({
                                             </div>
                                             <div>
                                                 <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                                                    Teruskan ke Departemen
+                                                    Teruskan ke Divisi / Bagian
                                                 </label>
                                                 <select
                                                     className="w-full border-surface-200 dark:border-surface-600 bg-white dark:bg-surface-900 text-slate-700 dark:text-slate-200 rounded-xl text-sm focus:ring-brand-500 focus:border-brand-500 shadow-sm"
@@ -592,7 +592,7 @@ export default function TiketEdit({
                                                     required
                                                 >
                                                     <option value="">
-                                                        Pilih Departemen
+                                                        Pilih Divisi / Bagian
                                                     </option>
                                                     <option value="Wakil Kurikulum">
                                                         Wakil Kurikulum
@@ -653,7 +653,7 @@ export default function TiketEdit({
                                                     <option value="">
                                                         {updateData.departemen
                                                             ? "Pilih PIC"
-                                                            : "Pilih Departemen dulu"}
+                                                            : "Pilih Divisi / Bagian dulu"}
                                                     </option>
                                                     {isLoadingPics ? (
                                                         <option disabled>
@@ -744,7 +744,7 @@ export default function TiketEdit({
                                                             </div>
                                                             <div>
                                                                 <label className="block text-sm text-slate-500 mb-1 font-semibold">
-                                                                    Departemen
+                                                                    Divisi / Bagian
                                                                 </label>
                                                                 <input
                                                                     type="text"
@@ -814,7 +814,7 @@ export default function TiketEdit({
                                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                                         <div>
                                                             <label className="block text-sm text-slate-500 mb-1 font-semibold">
-                                                                Departemen
+                                                                Divisi / Bagian
                                                             </label>
                                                             <input
                                                                 type="text"
@@ -1087,7 +1087,7 @@ export default function TiketEdit({
                             <div className="p-6 space-y-4">
                                 <div>
                                     <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                                        Pilih Departemen Terkait
+                                        Pilih Divisi / Bagian Terkait
                                     </label>
                                     <select
                                         className="w-full border-surface-200 dark:border-surface-600 bg-surface-50 dark:bg-surface-900 text-slate-700 dark:text-slate-200 rounded-xl text-sm focus:ring-brand-500 focus:border-brand-500 shadow-sm"
@@ -1102,7 +1102,7 @@ export default function TiketEdit({
                                         required
                                     >
                                         <option value="">
-                                            Pilih Departemen
+                                            Pilih Divisi / Bagian
                                         </option>
                                         <option value="Wakil Kurikulum">
                                             Wakil Kurikulum
@@ -1155,7 +1155,7 @@ export default function TiketEdit({
                                         <option value="">
                                             {updateData.departemen
                                                 ? "Pilih PIC"
-                                                : "Pilih Departemen dulu"}
+                                                : "Pilih Divisi / Bagian dulu"}
                                         </option>
                                         {isLoadingPics ? (
                                             <option disabled>
