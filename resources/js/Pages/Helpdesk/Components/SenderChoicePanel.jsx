@@ -21,7 +21,7 @@ const SENDER_ROLES = [
     {
         pengirim: 'Masyarakat Umum',
         title: 'Masyarakat Umum',
-        subtitle: 'Calon orang tua murid, tamu, dan pertanyaan informasi PPDB.',
+        subtitle: 'Calon orang tua murid dan tamu.',
         badge: 'Publik',
         accentClass: 'hover:border-indigo-500/70 dark:hover:border-indigo-400/70',
         badgeClass: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300',

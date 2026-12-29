@@ -6,10 +6,8 @@ import { useToast } from '../../../Contexts/ToastContext';
 
 const NAV_ITEMS = [
     { label: 'Beranda', href: '/' },
-    { label: 'Pusat Bantuan', href: '/helpdesk/cek-pengirim' },
-    { label: 'Buka Tiket', href: '/helpdesk?pengirim=Karyawan' },
+    { label: 'Helpdesk Tiket', href: '/helpdesk/cek-pengirim' },
     { label: 'Lacak Tiket', href: '/helpdesk/tiket/tracking' },
-    { label: 'Demo Urgensi', href: '/helpdesk/urgency-demo' },
 ];
 
 function HelpdeskPillNav({ compact = false }) {

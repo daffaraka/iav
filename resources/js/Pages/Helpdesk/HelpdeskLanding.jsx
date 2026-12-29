@@ -38,7 +38,7 @@ export default function HelpdeskLanding({ featuredQuestions = [], votedIds = [],
                                 type="text"
                                 value={query}
                                 onChange={(e) => setQuery(e.target.value)}
-                                placeholder="Cari solusi kendala... (misal: Seragam, PPDB, Fasilitas)"
+                                placeholder="Cari solusi kendala... (misal: Seragam, Fasilitas, Layanan)"
                                 className="w-full pl-5 pr-28 py-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 shadow-lg shadow-slate-900/5 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500"
                             />
                             <button
