@@ -51,6 +51,26 @@ class NotificationController extends Controller
         ]);
     }
 
+    public function summary(): JsonResponse
+    {
+        $user = Auth::user();
+
+        return response()->json([
+            'unread_count' => $user->unreadNotifications()->count(),
+            'recent' => $user->notifications()
+                ->limit(8)
+                ->get()
+                ->map(fn (DatabaseNotification $notification) => [
+                    'id' => $notification->id,
+                    'data' => $notification->data,
+                    'read_at' => $notification->read_at?->toIso8601String(),
+                    'created_at' => $notification->created_at?->format('d M Y, H:i'),
+                    'created_at_human' => $notification->created_at?->diffForHumans(),
+                ])
+                ->values(),
+        ]);
+    }
+
     public function markAsRead(Request $request, string $id): RedirectResponse|JsonResponse
     {
         $user = Auth::user();

@@ -1,7 +1,9 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { usePage } from '@inertiajs/react';
+import { useToast } from './ToastContext';
 
 const NotificationContext = createContext(null);
+const POLL_INTERVAL_MS = 60000;
 
 export function useNotifications() {
     return useContext(NotificationContext);
@@ -9,17 +11,70 @@ export function useNotifications() {
 
 export function NotificationProvider({ children }) {
     const { notifications } = usePage().props;
+    const { showNotificationToast } = useToast();
     const [unreadCount, setUnreadCount] = useState(notifications?.unread_count ?? 0);
     const [recentItems, setRecentItems] = useState(notifications?.recent ?? []);
     const pendingSyncRef = useRef(0);
+    const prevUnreadCountRef = useRef(notifications?.unread_count ?? null);
 
-    useEffect(() => {
-        if (pendingSyncRef.current > 0) {
+    const applySummary = useCallback((summary) => {
+        if (!summary || pendingSyncRef.current > 0) {
             return;
         }
-        setUnreadCount(notifications?.unread_count ?? 0);
-        setRecentItems(notifications?.recent ?? []);
-    }, [notifications]);
+
+        const nextUnread = summary.unread_count ?? 0;
+        const nextRecent = Array.isArray(summary.recent) ? summary.recent : [];
+        const prevUnread = prevUnreadCountRef.current;
+
+        if (prevUnread !== null && nextUnread > prevUnread) {
+            const latestUnread = nextRecent.find((item) => !item.read_at) || nextRecent[0];
+            if (latestUnread) {
+                showNotificationToast(latestUnread);
+            }
+        }
+
+        prevUnreadCountRef.current = nextUnread;
+        setUnreadCount(nextUnread);
+        setRecentItems(nextRecent);
+    }, [showNotificationToast]);
+
+    useEffect(() => {
+        applySummary(notifications);
+    }, [notifications, applySummary]);
+
+    useEffect(() => {
+        if (typeof window === 'undefined' || !window.axios) {
+            return undefined;
+        }
+
+        let isMounted = true;
+        let inFlight = false;
+
+        const fetchSummary = async () => {
+            if (!isMounted || inFlight || pendingSyncRef.current > 0 || document.visibilityState !== 'visible') {
+                return;
+            }
+
+            inFlight = true;
+            try {
+                const response = await window.axios.get('/notifications/summary');
+                if (isMounted && response?.data) {
+                    applySummary(response.data);
+                }
+            } catch {
+                // Abaikan error jaringan sementara saat polling notifikasi
+            } finally {
+                inFlight = false;
+            }
+        };
+
+        const intervalId = setInterval(fetchSummary, POLL_INTERVAL_MS);
+
+        return () => {
+            isMounted = false;
+            clearInterval(intervalId);
+        };
+    }, [applySummary]);
 
     const markAsRead = useCallback(async (id) => {
         if (!id) return false;

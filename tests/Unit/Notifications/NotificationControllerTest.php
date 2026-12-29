@@ -54,6 +54,18 @@ test('authenticated user can view notification center page with shared unread co
         );
 });
 
+test('authenticated user can fetch lightweight notification summary json', function () {
+    $user = makeNotifControllerUser();
+    createDatabaseNotificationFor($user);
+    createDatabaseNotificationFor($user, ['read_at' => now()]);
+
+    $this->actingAs($user)
+        ->getJson('/notifications/summary')
+        ->assertOk()
+        ->assertJsonPath('unread_count', 1)
+        ->assertJsonCount(2, 'recent');
+});
+
 test('user can mark single notification as read and safely redirect internally', function () {
     $user = makeNotifControllerUser();
     $notifId = createDatabaseNotificationFor($user);
